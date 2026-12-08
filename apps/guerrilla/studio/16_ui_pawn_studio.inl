@@ -2381,7 +2381,7 @@
                     if (pill_btn(px, py, third_w, 21.0f * sc,
                                  std::format("Kind: {}", gameplay::to_string(sel_n.kind)),
                                  true, col_amber, 9.6f)) {
-                        const u8 nxt = (static_cast<u8>(sel_n.kind) + 1u) % static_cast<u8>(gameplay::AnimNotifyKind::Count);
+                        const u8 nxt = static_cast<u8>((static_cast<u8>(sel_n.kind) + 1u) % static_cast<u8>(gameplay::AnimNotifyKind::Count));
                         sel_n.kind = static_cast<gameplay::AnimNotifyKind>(nxt);
                     }
                     if (pill_btn(px + third_w + 6.0f * sc, py, third_w, 21.0f * sc,

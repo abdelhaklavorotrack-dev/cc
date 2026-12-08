@@ -76,7 +76,7 @@ TEST_CASE("source batches and maximum pressure budget never truncate the pass pl
     cfg.quality=ExplosionQuality::High;
     cfg.pressure_iterations_high=80;
     ExplosionSystem fx(cfg);
-    for(u32 i=0;i<7;++i) fx.detonate(ExplosionPreset::HighExplosive,{static_cast<f32>(i),1.0f,0.0f},i+1);
+    for(u32 i=0;i<7;++i) (void)fx.detonate(ExplosionPreset::HighExplosive,{static_cast<f32>(i),1.0f,0.0f},i+1);
     const auto first=fx.consume_gpu_plan();
     REQUIRE(first.source_count==6);
     CHECK(first.pressure_iterations==80);
@@ -89,7 +89,7 @@ TEST_CASE("source batches and maximum pressure budget never truncate the pass pl
 TEST_CASE("source packet is consumed once and low/medium grids scale") {
     for (auto [quality,n] : {std::pair{ExplosionQuality::Low,64u},std::pair{ExplosionQuality::Medium,96u}}) {
         ExplosionConfig cfg{}; cfg.quality=quality; ExplosionSystem fx(cfg);
-        fx.detonate(ExplosionPreset::GroundImpact,{0,1,0},123);
+        (void)fx.detonate(ExplosionPreset::GroundImpact,{0,1,0},123);
         const auto first=fx.consume_gpu_plan();
         REQUIRE(first.source_count==1);
         const auto second=fx.consume_gpu_plan();
@@ -130,7 +130,7 @@ TEST_CASE("audio event includes propagation delay in metres") {
     ExplosionConfig cfg{}; cfg.world_scale=100.0f;
     ExplosionSystem fx(cfg);
     fx.set_listener({34300.0f,0.0f,0.0f});
-    fx.detonate(ExplosionPreset::HighExplosive,{0.0f,0.0f,0.0f},1);
+    (void)fx.detonate(ExplosionPreset::HighExplosive,{0.0f,0.0f,0.0f},1);
     const auto audio=fx.consume_audio_cues();
     REQUIRE(audio.count==1);
     CHECK(audio.cues[0].delay_seconds==doctest::Approx(1.0f).epsilon(1e-4));
@@ -191,7 +191,7 @@ TEST_CASE("ExplosionSystem::step performs no heap allocations") {
 
 TEST_CASE("invalid dt is ignored and reset clears all transient state") {
     ExplosionSystem fx;
-    fx.detonate(ExplosionPreset::HighExplosive,{0.0f,1.0f,0.0f},1);
+    (void)fx.detonate(ExplosionPreset::HighExplosive,{0.0f,1.0f,0.0f},1);
     const f64 t=fx.simulation_time();
     fx.step(std::numeric_limits<f32>::quiet_NaN());
     fx.step(-1.0f);

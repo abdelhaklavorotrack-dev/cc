@@ -579,8 +579,8 @@
         // (DLAA 8, Quality 18, Balanced 24, Performance 32, Ultra Performance 72).
         u32 jitter_count = aa_mode == AntiAliasing::TXAA ? 16u : 8u;
         if (use_dlss || use_pt_rr) {
-            const f32 up = static_cast<f32>(std::max(vp_output.width, 1u)) / static_cast<f32>(std::max(extent.width, 1u));
-            jitter_count = std::clamp(static_cast<u32>(std::ceil(8.0f * up * up - 1.0e-3f)), 8u, 72u);
+            const f32 upscale = static_cast<f32>(std::max(vp_output.width, 1u)) / static_cast<f32>(std::max(extent.width, 1u));
+            jitter_count = std::clamp(static_cast<u32>(std::ceil(8.0f * upscale * upscale - 1.0e-3f)), 8u, 72u);
         }
         const u32 k = (taa_frame_ % jitter_count) + 1u;
         const f32 jx = halton(k, 2) - 0.5f;

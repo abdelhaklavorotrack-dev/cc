@@ -61,7 +61,6 @@
         using namespace gameplay::actor;
         const auto& theme = renderer::kNovaStudioTheme;
         const Vec4 col_bg = theme.well;
-        const Vec4 col_card = theme.card;
         const Vec4 col_border = theme.border;
         const Vec4 col_text = theme.text;
         const Vec4 col_muted = theme.muted_text;

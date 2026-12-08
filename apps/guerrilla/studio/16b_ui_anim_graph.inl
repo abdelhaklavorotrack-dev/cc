@@ -171,11 +171,6 @@
                 if (idx == -1) return {any_w, any_h};
                 return {node_w, node_h};
             };
-            auto state_center = [&](int idx) -> Vec2 {
-                const Vec2 p = state_rect_pos(idx);
-                const Vec2 d = state_dims(idx);
-                return {p.x + d.x * 0.5f, p.y + d.y * 0.5f};
-            };
             auto state_out_port = [&](int idx) -> Vec2 {
                 const Vec2 p = state_rect_pos(idx);
                 const Vec2 d = state_dims(idx);

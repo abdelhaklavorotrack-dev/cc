@@ -936,8 +936,8 @@
                     if (st.pick_auto_place) {
                         // Bring the new node into view.
                         if (const auto* r = g.find_rule(id)) {
-                            const f32 z = st.zoom * sc;
-                            st.pan.y = (can_h * 0.5f) / z - (r->node_y + kHdrH);
+                            const f32 zs = st.zoom * sc;
+                            st.pan.y = (can_h * 0.5f) / zs - (r->node_y + kHdrH);
                         }
                     }
                     st.selected_rule = id;
