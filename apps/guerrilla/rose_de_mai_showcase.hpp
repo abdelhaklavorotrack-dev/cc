@@ -1710,7 +1710,7 @@ inline nova::renderer::ImageData generate_velvet_backdrop_texture(LightPreset mo
                 const f32 vig = 1.0f - sst(0.25f, 1.30f, std::hypot(su * 0.75f, sv * 0.95f));
                 c = lerp(dark_v, plum_v, std::clamp((main_b + sec_f) * (0.55f + 0.45f * vig), 0.0f, 1.0f));
             }
-            auto lin2s = [](f32 v) noexcept -> f32 { return std::pow(std::clamp(v, 0.0f, 1.0f), 1.0f / 2.2f); };
+            auto lin2s = [](f32 lin) noexcept -> f32 { return std::pow(std::clamp(lin, 0.0f, 1.0f), 1.0f / 2.2f); };
             write_rgba(img.rgba, w, x, y, f_to_u8(lin2s(c.x)), f_to_u8(lin2s(c.y)), f_to_u8(lin2s(c.z)), 255);
         }
     }
@@ -1741,7 +1741,7 @@ inline nova::renderer::ImageData generate_velvet_emissive_texture(LightPreset mo
                     Vec3{0.98f, 0.32f, 0.62f} * back_halo * (soft ? 0.95f : 0.82f) +
                     Vec3{0.46f, 0.14f, 0.30f} * floor_glow * 0.42f;
             }
-            auto lin2s = [](f32 v) noexcept -> f32 { return std::pow(std::clamp(v, 0.0f, 1.0f), 1.0f / 2.2f); };
+            auto lin2s = [](f32 lin) noexcept -> f32 { return std::pow(std::clamp(lin, 0.0f, 1.0f), 1.0f / 2.2f); };
             write_rgba(img.rgba, w, x, y, f_to_u8(lin2s(e.x)), f_to_u8(lin2s(e.y)), f_to_u8(lin2s(e.z)), 255);
         }
     }
