@@ -506,7 +506,7 @@ inline VkPipelineStageFlags to_stage1(VkPipelineStageFlags2 s, bool is_src) noex
     if (s & VK_PIPELINE_STAGE_2_ACCELERATION_STRUCTURE_BUILD_BIT_KHR) {
         out |= VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR;
     }
-    return out ? out : VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+    return out ? out : static_cast<VkPipelineStageFlags>(VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
 }
 
 inline VkAccessFlags to_access1(VkAccessFlags2 a) noexcept {

@@ -354,8 +354,10 @@ private:
                 const usize n = p + j * L;
                 const f32 x = static_cast<f32>(n) - 0.5f * static_cast<f32>(M - 1);
                 const f32 s = (std::abs(x) < 1e-6f) ? 1.0f : std::sin(3.14159265f * 0.25f * x) / (3.14159265f * 0.25f * x);
-                const f32 w = 0.42f - 0.5f * std::cos(2.0f * 3.14159265f * n / (M - 1))
-                            + 0.08f * std::cos(4.0f * 3.14159265f * n / (M - 1));
+                const f32 nf = static_cast<f32>(n);
+                const f32 m1 = static_cast<f32>(M - 1);
+                const f32 w = 0.42f - 0.5f * std::cos(2.0f * 3.14159265f * nf / m1)
+                            + 0.08f * std::cos(4.0f * 3.14159265f * nf / m1);
                 tp_coef_[p][j] = 0.5f * s * w * static_cast<f32>(L) * 0.5f;
             }
         tp_hist_[0].fill(0);
