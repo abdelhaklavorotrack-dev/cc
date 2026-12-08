@@ -2,8 +2,10 @@ name: CI
 
 on:
   # Work branches are built through their pull request (which also runs the diff-based checks); pushes are
-  # only built on the default branch. Use "Run workflow" (workflow_dispatch) for a branch without a PR.
+  # only built on the long-lived branches. A push-only "success" on a work branch would otherwise look like a
+  # green PR. Use "Run workflow" (workflow_dispatch) for a branch without a PR.
   push:
+    branches: [main, master, hoplite/paros-cd606d1e] # the last one is the current default branch
   pull_request:
   workflow_dispatch:
 
@@ -12,24 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  gate:
-    name: gate
-    runs-on: ubuntu-24.04
-    outputs:
-      run: ${{ steps.decide.outputs.run }}
-    steps:
-      - id: decide
-        run: |
-          if [ "${{ github.event_name }}" != "push" ] || [ "${{ github.ref_name }}" = "${{ github.event.repository.default_branch }}" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "Push to a work branch: CI runs on its pull request instead." >> "$GITHUB_STEP_SUMMARY"
-          fi
-
   hygiene:
-    needs: gate
-    if: needs.gate.outputs.run == 'true'
     name: hygiene
     runs-on: ubuntu-24.04
     steps:
@@ -89,8 +74,6 @@ jobs:
           printf '%s\n' $files | xargs -r clang-tidy -p build/headless --quiet
 
   build:
-    needs: gate
-    if: needs.gate.outputs.run == 'true'
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     strategy:
@@ -131,8 +114,6 @@ jobs:
         run: cmake --build --preset ${{ matrix.preset }}-release
 
   sanitizers:
-    needs: gate
-    if: needs.gate.outputs.run == 'true'
     name: sanitizers (${{ matrix.sanitizer }})
     runs-on: ubuntu-24.04
     strategy:
@@ -155,8 +136,6 @@ jobs:
           UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
 
   coverage:
-    needs: gate
-    if: needs.gate.outputs.run == 'true'
     name: coverage
     runs-on: ubuntu-24.04
     steps:
