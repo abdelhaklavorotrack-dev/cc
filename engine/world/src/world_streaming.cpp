@@ -85,7 +85,10 @@ void WorldStreamingSystem::io_worker_loop() {
         std::vector<u8> bytes;
         bool from_pak = false;
         bool loaded = false;
-        if (nova::pak::global_pak().is_mounted() && nova::pak::global_pak().read_file(req, bytes)) {
+        Result<std::vector<u8>> pak_bytes = nova::fail(Errc::NotFound, "no archive mounted");
+        if (nova::pak::global_pak().is_mounted()) pak_bytes = nova::pak::global_pak().read_file(req);
+        if (pak_bytes) {
+            bytes = std::move(*pak_bytes);
             from_pak = true;
             loaded = true;
         } else {

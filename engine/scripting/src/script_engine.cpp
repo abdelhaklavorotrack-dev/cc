@@ -829,7 +829,7 @@ bool ScriptEngine::save_game(std::string_view slot_name) {
         ss << ((i + 1u < keys.size()) ? ",\n" : "\n");
     }
     ss << "  }\n}\n";
-    return core::write_file_atomic(fp, ss.str());
+    return core::write_file_atomic(fp, ss.str()).has_value();
 }
 
 bool ScriptEngine::load_game(std::string_view slot_name) {

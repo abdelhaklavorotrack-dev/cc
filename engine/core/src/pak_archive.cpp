@@ -54,30 +54,35 @@ std::string PakArchive::normalize_key(std::string_view p) {
     return s;
 }
 
-bool PakArchive::mount(const std::filesystem::path& pak_path, std::string* out_err) {
+Result<void> PakArchive::mount(const std::filesystem::path& pak_path) {
     std::lock_guard lock(mutex_);
     mounted_ = false;
     toc_.clear();
     total_raw_bytes_ = 0;
     total_packed_bytes_ = 0;
+    const std::string ctx = pak_path.string();
 
+    std::error_code ec;
+    if (!std::filesystem::exists(pak_path, ec)) {
+        return fail(Errc::NotFound, "no .npak archive at this path", ctx);
+    }
     std::ifstream in(pak_path, std::ios::binary);
     if (!in.is_open()) {
-        if (out_err) *out_err = "Could not open .npak archive: " + pak_path.string();
-        return false;
+        return fail(Errc::Io, "could not open .npak archive", ctx);
     }
 
     PakHeader hdr{};
     in.read(reinterpret_cast<char*>(&hdr), sizeof(hdr));
-    if (!in.good() || hdr.magic != kPakMagic || hdr.version != kPakVersion) {
-        if (out_err) *out_err = "Invalid .npak header: " + pak_path.filename().string();
-        return false;
+    if (!in.good() || hdr.magic != kPakMagic) {
+        return fail(Errc::Parse, "invalid .npak header", ctx);
+    }
+    if (hdr.version != kPakVersion) {
+        return fail(Errc::Version, "unsupported .npak version " + std::to_string(hdr.version), ctx);
     }
 
     in.seekg(static_cast<std::streamoff>(hdr.toc_offset), std::ios::beg);
     if (!in.good()) {
-        if (out_err) *out_err = "Corrupt .npak TOC offset";
-        return false;
+        return fail(Errc::Parse, "corrupt .npak TOC offset", ctx);
     }
 
     toc_.reserve(static_cast<usize>(hdr.entry_count));
@@ -85,9 +90,8 @@ bool PakArchive::mount(const std::filesystem::path& pak_path, std::string* out_e
         u32 path_len = 0;
         in.read(reinterpret_cast<char*>(&path_len), sizeof(path_len));
         if (!in.good() || path_len == 0 || path_len > 4096u) {
-            if (out_err) *out_err = "Corrupt .npak entry path length";
             toc_.clear();
-            return false;
+            return fail(Errc::Parse, "corrupt .npak entry path length", ctx + " entry " + std::to_string(i));
         }
         std::string rel(path_len, '\0');
         in.read(rel.data(), static_cast<std::streamsize>(path_len));
@@ -100,9 +104,8 @@ bool PakArchive::mount(const std::filesystem::path& pak_path, std::string* out_e
         in.read(reinterpret_cast<char*>(&e.hash64), sizeof(e.hash64));
         in.read(reinterpret_cast<char*>(&e.flags), sizeof(e.flags));
         if (!in.good()) {
-            if (out_err) *out_err = "Truncated .npak TOC";
             toc_.clear();
-            return false;
+            return fail(Errc::Parse, "truncated .npak TOC", ctx + " entry " + std::to_string(i));
         }
         toc_.emplace(normalize_key(rel), std::move(e));
     }
@@ -111,7 +114,13 @@ bool PakArchive::mount(const std::filesystem::path& pak_path, std::string* out_e
     total_raw_bytes_ = hdr.total_raw_bytes;
     total_packed_bytes_ = hdr.total_packed_bytes;
     mounted_ = true;
-    return true;
+    return {};
+}
+
+bool PakArchive::mount(const std::filesystem::path& pak_path, std::string* out_err) {
+    auto r = mount(pak_path);
+    if (!r && out_err) *out_err = r.error().describe();
+    return r.has_value();
 }
 
 void PakArchive::unmount() {
@@ -143,41 +152,48 @@ bool PakArchive::exists(std::string_view rel_path) const {
     return mounted_ && toc_.contains(normalize_key(rel_path));
 }
 
-bool PakArchive::read_file(std::string_view rel_path, std::vector<u8>& out_bytes) const {
+Result<std::vector<u8>> PakArchive::read_file(std::string_view rel_path) const {
     PakEntryInfo e{};
     std::filesystem::path p;
+    const std::string key = normalize_key(rel_path);
     {
         std::lock_guard lock(mutex_);
-        if (!mounted_) return false;
-        const auto it = toc_.find(normalize_key(rel_path));
-        if (it == toc_.end()) return false;
+        if (!mounted_) return fail(Errc::InvalidArgument, "no .npak archive mounted", key);
+        const auto it = toc_.find(key);
+        if (it == toc_.end()) return fail(Errc::NotFound, "entry not in .npak archive", key);
         e = it->second;
         p = path_;
     }
+    const std::string ctx = p.string() + ":" + key;
 
     std::ifstream in(p, std::ios::binary);
-    if (!in.is_open()) return false;
+    if (!in.is_open()) return fail(Errc::Io, "could not reopen .npak archive", ctx);
     in.seekg(static_cast<std::streamoff>(e.offset), std::ios::beg);
-    if (!in.good()) return false;
+    if (!in.good()) return fail(Errc::Parse, "entry offset past end of archive", ctx);
 
+    std::vector<u8> out(static_cast<usize>(e.raw_size));
     if ((e.flags & kFlagZstd) != 0u) {
         std::vector<u8> comp(static_cast<usize>(e.compressed_size));
         in.read(reinterpret_cast<char*>(comp.data()), static_cast<std::streamsize>(comp.size()));
-        if (!in.good()) return false;
-        out_bytes.resize(static_cast<usize>(e.raw_size));
-        const size_t dec = ZSTD_decompress(out_bytes.data(), out_bytes.size(), comp.data(), comp.size());
-        if (ZSTD_isError(dec) || dec != out_bytes.size()) {
-            out_bytes.clear();
-            return false;
+        if (!in.good()) return fail(Errc::Parse, "truncated compressed entry", ctx);
+        const size_t dec = ZSTD_decompress(out.data(), out.size(), comp.data(), comp.size());
+        if (ZSTD_isError(dec) || dec != out.size()) {
+            return fail(Errc::Parse, "zstd decompression failed", ctx);
         }
     } else {
-        out_bytes.resize(static_cast<usize>(e.raw_size));
-        in.read(reinterpret_cast<char*>(out_bytes.data()), static_cast<std::streamsize>(out_bytes.size()));
-        if (!in.good()) {
-            out_bytes.clear();
-            return false;
-        }
+        in.read(reinterpret_cast<char*>(out.data()), static_cast<std::streamsize>(out.size()));
+        if (!in.good()) return fail(Errc::Parse, "truncated entry", ctx);
     }
+    return out;
+}
+
+bool PakArchive::read_file(std::string_view rel_path, std::vector<u8>& out_bytes) const {
+    auto r = read_file(rel_path);
+    if (!r) {
+        out_bytes.clear();
+        return false;
+    }
+    out_bytes = std::move(*r);
     return true;
 }
 

@@ -1353,8 +1353,10 @@ bool RigidBodyEmitter::save_cache_file(const std::filesystem::path& path, std::s
             append(fr.bodies.data(), static_cast<usize>(nb) * sizeof(CachedBodyTransform));
         }
     }
-    return core::write_file_atomic(path, std::as_bytes(std::span<const u8>(buf)),
-                                   core::AtomicWriteOptions{.keep_backup = false}, out_error);
+    auto r = core::write_file_atomic(path, std::as_bytes(std::span<const u8>(buf)),
+                                     core::AtomicWriteOptions{.keep_backup = false});
+    if (!r && out_error) *out_error = r.error().describe();
+    return r.has_value();
 }
 
 bool RigidBodyEmitter::load_cache_file(const std::filesystem::path& path, std::string* out_error) {

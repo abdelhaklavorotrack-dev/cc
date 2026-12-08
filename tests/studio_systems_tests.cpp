@@ -292,8 +292,8 @@ TEST_CASE("Phase J PakArchive: Zstd pack, mount, normalize, read & integrity che
     CHECK(stats.packed_bytes < stats.raw_bytes); // Zstd must significantly compress the repeated JSON
 
     nova::pak::PakArchive pak;
-    std::string err;
-    REQUIRE_MESSAGE(pak.mount(pak_path, &err), err);
+    const auto mounted = pak.mount(pak_path);
+    REQUIRE_MESSAGE(mounted.has_value(), (mounted ? std::string{} : mounted.error().describe()));
     CHECK(pak.is_mounted());
     CHECK(pak.entry_count() == 3u);
     CHECK(pak.exists("scenes/city.json"));
@@ -301,13 +301,18 @@ TEST_CASE("Phase J PakArchive: Zstd pack, mount, normalize, read & integrity che
     CHECK(pak.exists("tex_cache_v1/deadbeef00112233.ntex"));
     CHECK_FALSE(pak.exists("missing/file.bin"));
 
-    std::vector<u8> read_json;
-    REQUIRE(pak.read_file("scenes/city.json", read_json));
-    CHECK(std::string(read_json.begin(), read_json.end()) == big_json);
+    const auto read_json = pak.read_file("scenes/city.json");
+    REQUIRE(read_json.has_value());
+    CHECK(std::string(read_json->begin(), read_json->end()) == big_json);
 
-    std::vector<u8> read_ntex;
-    REQUIRE(pak.read_file("tex_cache_v1/deadbeef00112233.ntex", read_ntex));
-    CHECK(read_ntex == ntex_stub);
+    const auto read_ntex = pak.read_file("tex_cache_v1/deadbeef00112233.ntex");
+    REQUIRE(read_ntex.has_value());
+    CHECK(*read_ntex == ntex_stub);
+
+    const auto missing = pak.read_file("missing/file.bin");
+    REQUIRE_FALSE(missing.has_value());
+    CHECK(missing.error().code == nova::Errc::NotFound);
+    CHECK(missing.error().context == "missing/file.bin");
 
     pak.unmount();
     CHECK_FALSE(pak.is_mounted());

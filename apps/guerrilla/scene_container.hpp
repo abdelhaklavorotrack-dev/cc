@@ -283,8 +283,10 @@ inline bool read_poly_mesh(Reader& r, nova::renderer::PolyMesh& m) {
         w.u32v(crc32(c.data.data(), c.data.size()));
         w.raw(c.data.data(), c.data.size());
     }
-    return ::nova::core::write_file_atomic(path, std::as_bytes(std::span<const u8>(w.buf)),
-                                           ::nova::core::AtomicWriteOptions{.keep_backup = true}, &err);
+    auto r = ::nova::core::write_file_atomic(path, std::as_bytes(std::span<const u8>(w.buf)),
+                                             ::nova::core::AtomicWriteOptions{.keep_backup = true});
+    if (!r) err = r.error().describe();
+    return r.has_value();
 }
 
 [[nodiscard]] inline bool read_file_once(const std::filesystem::path& path, std::vector<Chunk>& out, std::string& err) {

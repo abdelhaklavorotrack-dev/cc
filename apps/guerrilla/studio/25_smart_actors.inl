@@ -521,7 +521,7 @@
                 (i + 1u < parts.size()) ? "," : "");
         }
         f << "  ]\n}\n";
-        return core::write_file_atomic(abs_path, f.str());
+        return core::write_file_atomic(abs_path, f.str()).has_value();
     }
 
     // Seed the 4 AAA Starter Smart Actors into Assets/Prefabs/ (idempotent — never overwrites user edits!)

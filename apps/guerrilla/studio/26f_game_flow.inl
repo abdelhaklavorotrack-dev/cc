@@ -295,9 +295,8 @@ public:
         const std::filesystem::path p = game_save_path(slot);
         std::error_code ec;
         std::filesystem::create_directories(p.parent_path(), ec);
-        std::string err;
-        if (!nova::core::write_file_atomic(p, nova::world::game_save_to_json(s), {}, &err)) {
-            toast("Save failed: " + (err.empty() ? path_generic_utf8(p) : err));
+        if (auto r = nova::core::write_file_atomic(p, nova::world::game_save_to_json(s)); !r) {
+            toast("Save failed: " + r.error().describe());
             return false;
         }
         (void)game_saves(true);
