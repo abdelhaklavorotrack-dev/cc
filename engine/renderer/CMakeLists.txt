@@ -115,25 +115,6 @@ endif()
 # tests/openpbr_bsdf_tests.slang (which includes shaders/bsdf/openpbr.slang) to C++; the runner checks the
 # white furnace for every layer, sample()/pdf() consistency and reciprocity. Needs Slang's C++ prelude.
 if (NOVA_BUILD_TESTS AND NOVA_SLANGC)
-    get_filename_component(_nova_slang_bin_dir "${NOVA_SLANGC}" DIRECTORY)
-    set(_nova_slang_include "${_nova_slang_bin_dir}/../include")
-    if (EXISTS "${_nova_slang_include}/slang-cpp-prelude.h")
-        set(_opbr_cpp "${CMAKE_CURRENT_BINARY_DIR}/openpbr_bsdf_tests_slang.cpp")
-        add_custom_command(
-            OUTPUT "${_opbr_cpp}"
-            COMMAND "${NOVA_SLANGC}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/openpbr_bsdf_tests.slang"
-                    -I "${CMAKE_CURRENT_SOURCE_DIR}/shaders/bsdf" -target cpp -o "${_opbr_cpp}"
-            DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/openpbr_bsdf_tests.slang"
-                    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/bsdf/openpbr.slang"
-                    "${CMAKE_CURRENT_SOURCE_DIR}/shaders/bsdf/openpbr_tables.slang"
-            COMMENT "Slang -> C++: OpenPBR BSDF unit tests"
-            VERBATIM)
-        add_executable(nova_openpbr_bsdf_tests tests/openpbr_bsdf_tests_main.cpp "${_opbr_cpp}")
-        target_include_directories(nova_openpbr_bsdf_tests PRIVATE "${_nova_slang_include}")
-        target_compile_features(nova_openpbr_bsdf_tests PRIVATE cxx_std_17)
-        add_test(NAME nova_openpbr_bsdf_tests COMMAND nova_openpbr_bsdf_tests)
-        set_tests_properties(nova_openpbr_bsdf_tests PROPERTIES TIMEOUT 900 LABELS "bsdf;realism")
-    else()
-        message(STATUS "OpenPBR BSDF CPU tests skipped: Slang C++ prelude not found next to ${NOVA_SLANGC}")
-    endif()
+    set(NOVA_RENDERER_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+    add_subdirectory(tests/openpbr_cpu)
 endif()
