@@ -38,7 +38,8 @@ jobs:
       - name: Configure
         run: cmake --preset ${{ matrix.preset }} -DNOVA_WARNINGS_AS_ERRORS=ON
       - name: Build (Debug)
-        run: cmake --build --preset ${{ matrix.preset }}-debug
+        # -k 0: report every failing translation unit in one run instead of stopping at the first.
+        run: cmake --build --preset ${{ matrix.preset }}-debug -- -k 0
       - name: Test (Debug)
         run: ctest --preset ${{ matrix.preset }}-debug
         env:
