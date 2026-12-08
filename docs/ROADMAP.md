@@ -33,7 +33,7 @@ Status: **done** · **in review** (open PR) · **in progress** · **planned** ·
 | P1-01 | Separate gameplay from renderer | planned |
 | P1-02 | Move Actor commands into `engine/world` | planned |
 | P1-03 | Enforce module layering in CMake (ADR 0017) | in review |
-| P1-04 | Work-stealing job system | planned |
+| P1-04 | Work-stealing job system (priorities, dependencies, async; Jolt bridge is P1-05) | in review |
 | P1-05 | One thread pool for Jolt and the renderer | planned |
 | P1-06 | Memory: frame arena and tagged allocation (consumers migrate with P3/P5) | in review |
 | P1-07 | SIMD / SoA math layer | planned |
