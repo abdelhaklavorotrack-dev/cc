@@ -162,6 +162,7 @@ jobs:
             --filter 'engine/' --filter 'apps/' \
             --exclude '.*/tests/.*' --exclude 'tests/.*' --exclude 'build/.*' \
             --gcov-ignore-errors=no_working_dir_found --gcov-ignore-parse-errors=negative_hits.warn \
+            --gcov-ignore-parse-errors=suspicious_hits.warn_once_per_file \
             --cobertura coverage.xml --markdown coverage.md --print-summary
           test -s coverage.xml
           cat coverage.md >> "$GITHUB_STEP_SUMMARY"
