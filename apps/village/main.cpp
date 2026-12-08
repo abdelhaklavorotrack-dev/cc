@@ -73,6 +73,7 @@ bool write_ppm(const std::string& path, const std::vector<u8>& rgba, u32 w, u32 
 } // namespace
 
 int main(int argc, char** argv) {
+    nova::log::init_from_env(); // NOVA_LOG=warn,renderer=debug ; NOVA_LOG_FILE=path
     platform::WindowDesc wdesc;
     wdesc.title = "NOVA Village (2K)";
     wdesc.width = 2560;

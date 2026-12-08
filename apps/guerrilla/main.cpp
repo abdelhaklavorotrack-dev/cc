@@ -92,19 +92,11 @@ int main(int argc, char** argv) {
     nova::log::set_level(nova::log::Level::Off);
 #else
     // Crash diagnostics: every log line also goes to nova_last_run.log (flushed per line, so a device-lost /
-    // freeze still leaves the last lines on disk). Overwritten on each run.
-    {
-        static std::FILE* g_log_file = std::fopen("nova_last_run.log", "w");
-        if (g_log_file) {
-            (void)nova::log::add_sink([](const nova::log::Record& r) {
-                std::fprintf(g_log_file, "[%.*s] [%.*s] %.*s\n",
-                             static_cast<int>(nova::log::to_string(r.level).size()), nova::log::to_string(r.level).data(),
-                             static_cast<int>(r.channel.size()), r.channel.data(),
-                             static_cast<int>(r.message.size()), r.message.data());
-                std::fflush(g_log_file);
-            });
-        }
-    }
+    // freeze still leaves the last lines on disk). Started fresh on each run; rotates to .1/.2 past 32 MB.
+    (void)nova::log::add_file_sink("nova_last_run.log",
+                                   nova::log::FileSinkOptions{.max_bytes = 32ull * 1024 * 1024, .max_files = 2,
+                                                              .append = false, .flush_every_record = true});
+    nova::log::init_from_env();
 #endif
 #ifdef _WIN32
     // Portable Mode Anchor: if an `assets/` folder sits next to the .exe, lock working directory there
