@@ -3,6 +3,7 @@ nova_add_module(audio
         src/spatial_audio.cpp
         src/audio_file.cpp
     PUBLIC_DEPS
+        Nova::core
         Nova::math)
 
 # Ogg Vorbis (.ogg) through stb_vorbis when stb is part of the build
