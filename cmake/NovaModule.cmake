@@ -8,7 +8,7 @@
 function(nova_set_warnings target)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus
-            /wd4324) # padding from deliberate alignas(64) cache-line members is expected, not a defect
+            /wd4324) # padding from deliberate alignas (GPU-layout / cache-line structs) is expected
         # Portable C functions (fopen, getenv) over MSVC-only *_s variants.
         target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
         if(NOVA_WARNINGS_AS_ERRORS)
