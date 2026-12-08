@@ -40,7 +40,7 @@ Status: **done** · **in review** (open PR) · **in progress** · **planned** ·
 | P1-08 | Lightweight `TypeRegistry` reflection | planned |
 | P1-09 | Hybrid ECS decision and crowd model | planned |
 | P1-10 | `format_version` and migrations | planned |
-| P1-11 | Unified logging | planned |
+| P1-11 | Unified logging: channel levels, NOVA_LOG, rotating file sink, stdio check | in review |
 | P1-12 | Split oversized source files | planned |
 
 ## Later phases

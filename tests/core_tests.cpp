@@ -8,11 +8,13 @@
 
 #include <doctest/doctest.h>
 
+#include <atomic>
 #include <filesystem>
 #include <fstream>
 
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace nova;
@@ -47,6 +49,118 @@ TEST_CASE("log: Off disables everything") {
     log::set_level(old);
     log::remove_sink(id);
     CHECK(calls == 0);
+}
+
+namespace {
+// Restores global and per-channel levels when a test ends, even on a failed REQUIRE.
+struct LogLevelGuard {
+    log::Level old = log::level();
+    ~LogLevelGuard() {
+        log::set_level(old);
+        log::clear_channel_levels();
+    }
+};
+} // namespace
+
+TEST_CASE("log: channel levels override the global level, case-insensitively") {
+    LogLevelGuard guard;
+    std::vector<std::string> got;
+    const auto id = log::add_sink([&](const log::Record& r) { got.emplace_back(r.channel); });
+    log::set_level(log::Level::Warn);
+    log::set_channel_level("Physics", log::Level::Debug);
+    log::set_channel_level("Renderer", log::Level::Error);
+
+    NOVA_DEBUG("physics", "shown: channel lowered to debug");
+    NOVA_WARN("Renderer", "hidden: channel raised to error");
+    NOVA_WARN("SomethingNew", "shown: unknown channels follow the global level");
+    NOVA_INFO("SomethingNew", "hidden");
+    log::remove_sink(id);
+
+    REQUIRE(got.size() == 2);
+    CHECK(got[0] == "physics");
+    CHECK(got[1] == "SomethingNew");
+    CHECK(log::channel_level("PHYSICS") == log::Level::Debug);
+    log::clear_channel_level("physics");
+    CHECK(log::channel_level("Physics") == log::Level::Warn);
+}
+
+TEST_CASE("log: NOVA_LOG spec parsing applies valid parts and reports the first bad one") {
+    LogLevelGuard guard;
+    REQUIRE(log::apply_spec(" error ; physics = trace,Renderer=WARNING ").has_value());
+    CHECK(log::level() == log::Level::Error);
+    CHECK(log::channel_level("Physics") == log::Level::Trace);
+    CHECK(log::channel_level("renderer") == log::Level::Warn);
+
+    const auto bad = log::apply_spec("info,loud,audio=debug,=warn");
+    REQUIRE_FALSE(bad.has_value());
+    CHECK(bad.error().code == Errc::Parse);
+    CHECK(bad.error().context == "loud");
+    CHECK(log::level() == log::Level::Info);                    // applied before the bad part
+    CHECK(log::channel_level("Audio") == log::Level::Debug);    // applied after it
+    CHECK_FALSE(log::parse_level("verbose").has_value());
+}
+
+TEST_CASE("log: file sink rotates and keeps max_files backups") {
+    LogLevelGuard guard;
+    log::set_level(log::Level::Info);
+    std::error_code ec;
+    const auto dir = std::filesystem::temp_directory_path(ec) / "nova_test_log_rotation";
+    std::filesystem::remove_all(dir, ec);
+    const auto path = dir / "run.log";
+
+    auto sink = log::add_file_sink(path, log::FileSinkOptions{.max_bytes = 400, .max_files = 2});
+    REQUIRE(sink.has_value());
+    log::set_console_enabled(false);
+    for (int i = 0; i < 60; ++i) NOVA_INFO("Rotate", "line {:03}", i);
+    log::set_console_enabled(true);
+    log::remove_sink(*sink); // closes the file
+
+    auto read = [](const std::filesystem::path& p) {
+        std::ifstream in(p, std::ios::binary);
+        return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    };
+    std::filesystem::path p1 = path, p2 = path, p3 = path;
+    p1 += ".1";
+    p2 += ".2";
+    p3 += ".3";
+    CHECK(std::filesystem::exists(p1, ec));
+    CHECK(std::filesystem::exists(p2, ec));
+    CHECK_FALSE(std::filesystem::exists(p3, ec));
+    CHECK(std::filesystem::file_size(path, ec) <= 400u);
+    const std::string current = read(path);
+    CHECK(current.find("line 059") != std::string::npos);
+    CHECK(current.find("[info ] [Rotate]") != std::string::npos);
+    CHECK(read(p1).find("line 059") == std::string::npos); // older lines rotated out of the current file
+    std::filesystem::remove_all(dir, ec);
+}
+
+TEST_CASE("log: concurrent writers reach sinks one at a time and lose nothing") {
+    LogLevelGuard guard;
+    log::set_level(log::Level::Info);
+    std::atomic<int> inside{0};
+    std::atomic<int> max_inside{0};
+    std::atomic<int> received{0};
+    const auto id = log::add_sink([&](const log::Record& r) {
+        if (r.channel != "Concurrent") return;
+        const int now = inside.fetch_add(1) + 1;
+        int prev = max_inside.load();
+        while (now > prev && !max_inside.compare_exchange_weak(prev, now)) {
+        }
+        received.fetch_add(1);
+        inside.fetch_sub(1);
+    });
+    log::set_console_enabled(false);
+    std::vector<std::thread> threads;
+    for (int t = 0; t < 8; ++t) {
+        threads.emplace_back([t] {
+            for (int i = 0; i < 200; ++i) NOVA_INFO("Concurrent", "t{} i{}", t, i);
+        });
+    }
+    for (auto& th : threads) th.join();
+    log::set_console_enabled(true);
+    log::remove_sink(id);
+    CHECK(received.load() == 8 * 200);
+    CHECK(max_inside.load() == 1);
 }
 
 TEST_CASE("assert: NOVA_VERIFY routes failures to the installed handler") {

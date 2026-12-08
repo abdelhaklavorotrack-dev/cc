@@ -13,7 +13,21 @@ tools/check_timing_asserts.sh   # wall-clock budgets are gated by NOVA_PERF_ASSE
 tools/check_comment_style.sh origin/<base-branch>   # added comments follow docs/COMMENT_STYLE.md
 tools/check_roadmap_ids.sh      # every P<n>-<nn> ID mentioned in docs exists in docs/ROADMAP.md
 python3 tools/check_module_includes.py  # cross-module includes only reach linked modules (ADR 0017)
+tools/check_stdio_logging.sh    # engine/app code logs through nova::log, never printf/cout
 ```
+
+## Logging
+
+Use `NOVA_INFO("Renderer", ...)` and the other `NOVA_*` macros from `nova/core/log.hpp`. Engine modules should
+use the channel names in `nova/core/log_channels.hpp`. Two environment variables control output without a
+rebuild:
+
+```sh
+NOVA_LOG="warn,physics=trace,renderer=debug"   # global level, then per-channel overrides (case-insensitive)
+NOVA_LOG_FILE=logs/nova.log                    # also write a rotating log file
+```
+
+The Guerrilla app always writes `nova_last_run.log`, flushed after every line, for crash diagnostics.
 
 Module layering itself is checked when CMake configures (`cmake/NovaLayers.cmake`, ADR 0017). A new module
 needs a row there, and an upward or forbidden dependency fails configure with the offending edge.

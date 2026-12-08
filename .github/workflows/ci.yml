@@ -33,6 +33,8 @@ jobs:
         run: bash tools/check_timing_asserts.sh
       - name: Module includes follow link dependencies
         run: python3 tools/check_module_includes.py
+      - name: No direct console output in engine/app code
+        run: bash tools/check_stdio_logging.sh
       - name: Comment style on added lines
         if: github.event_name == 'pull_request'
         run: bash tools/check_comment_style.sh "origin/${{ github.base_ref }}"

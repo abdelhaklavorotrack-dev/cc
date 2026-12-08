@@ -84,6 +84,7 @@ void animate(Scene& s, f32 t) {
 } // namespace
 
 int main(int argc, char** argv) {
+    nova::log::init_from_env(); // NOVA_LOG=warn,renderer=debug ; NOVA_LOG_FILE=path
     platform::WindowDesc wdesc;
     wdesc.title = "NOVA Sandbox";
     rhi::DeviceDesc ddesc;
