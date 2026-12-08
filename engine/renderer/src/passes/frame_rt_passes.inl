@@ -411,7 +411,7 @@
                         for (u32 off = 0; off < mb.instance_count; off += 65535u) {
                             const u32 chunk = std::min(65535u, mb.instance_count - off);
                             const u32 binfo[4] = {mb.base_instance + off, chunk, mb.cluster_offset, mb.cluster_count};
-                            std::memcpy(&push.model, binfo, sizeof(binfo));
+                            std::memcpy(static_cast<void*>(&push.model), binfo, sizeof(binfo));
                             cmd->push_constants(&push, sizeof(push));
                             cmd->draw_mesh_tasks(groups_x, chunk, 1u);
                             ++stats_.draw_calls;
@@ -500,7 +500,7 @@
                         for (u32 off = 0; off < mb.instance_count; off += 65535u) {
                             const u32 chunk = std::min(65535u, mb.instance_count - off);
                             const u32 binfo[4] = {mb.base_instance + off, chunk, mb.cluster_offset, mb.cluster_count};
-                            std::memcpy(&push.model, binfo, sizeof(binfo));
+                            std::memcpy(static_cast<void*>(&push.model), binfo, sizeof(binfo));
                             cmd->push_constants(&push, sizeof(push));
                             cmd->draw_mesh_tasks(groups_x, chunk, 1u);
                             ++stats_.draw_calls;
@@ -613,7 +613,7 @@
                             for (u32 off = 0; off < mb.instance_count; off += 65535u) {
                                 const u32 chunk = std::min(65535u, mb.instance_count - off);
                                 const u32 binfo[4] = {mb.base_instance + off, chunk, mb.cluster_offset, mb.cluster_count};
-                                std::memcpy(&push.model, binfo, sizeof(binfo));
+                                std::memcpy(static_cast<void*>(&push.model), binfo, sizeof(binfo));
                                 cmd->push_constants(&push, sizeof(push));
                                 cmd->draw_mesh_tasks(groups_x, chunk, 1u);
                                 ++stats_.draw_calls;

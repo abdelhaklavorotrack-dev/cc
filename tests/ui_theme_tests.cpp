@@ -81,7 +81,7 @@ TEST_CASE("NOVA icons: every icon is centred in its atlas cell and stays inside 
         REQUIRE(x1 >= 0);                       // has ink
         CHECK(x0 >= 2); CHECK(y0 >= 2);         // not clipped by the cell
         CHECK(x1 <= static_cast<int>(cell) - 3); CHECK(y1 <= static_cast<int>(cell) - 3);
-        const float dx = (x0 + x1 + 1) * 0.5f - cell * 0.5f, dy = (y0 + y1 + 1) * 0.5f - cell * 0.5f;
+        const float dx = static_cast<float>(x0 + x1 + 1) * 0.5f - cell * 0.5f, dy = static_cast<float>(y0 + y1 + 1) * 0.5f - cell * 0.5f;
         CHECK(std::abs(dy) <= 0.6f);
         CHECK(std::abs(dx) <= (i == static_cast<unsigned>(nova::renderer::UiIcon::Play) ? 2.0f : 0.6f));
     }

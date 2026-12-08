@@ -994,16 +994,16 @@
                 const f32 v = (static_cast<f32>(r) + 0.5f) * inv_n;
                 const usize up = static_cast<usize>((r + N - 1u) % N) * N;
                 const usize dw = static_cast<usize>((r + 1u) % N) * N;
-                const usize mid = static_cast<usize>(r) * N;
+                const usize row_base = static_cast<usize>(r) * N;
                 for (u32 c = 0; c < N; ++c) {
                     const f32 u = (static_cast<f32>(c) + 0.5f) * inv_n;
                     const u32 cl = (c + N - 1u) % N;
                     const u32 cr = (c + 1u) % N;
-                    const f32 h = H[mid + c];
-                    const f32 hl = H[mid + cl], hr = H[mid + cr];
+                    const f32 h = H[row_base + c];
+                    const f32 hl = H[row_base + cl], hr = H[row_base + cr];
                     const f32 hu = H[up + c],   hd = H[dw + c];
                     const f32 cav = h - 0.25f * (hl + hr + hu + hd);
-                    const usize p = (mid + c) * 4u;
+                    const usize p = (row_base + c) * 4u;
 
                     const auto sa = bilinear_sample(src_maps.tex_img[0], u, v, def_alb);
                     const auto sn = bilinear_sample(src_maps.tex_img[1], u, v, def_nrm);

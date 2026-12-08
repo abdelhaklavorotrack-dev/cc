@@ -346,7 +346,7 @@ WorldRenderer::WorldRenderer(rhi::Device& device, u32 shadow_map_size, bool asyn
         auto vnoise3_tile = [&](f32 u, f32 v, f32 w, int per, u32 seed) noexcept -> f32 {
             const f32 fx = u * static_cast<f32>(per), fy = v * static_cast<f32>(per), fz = w * static_cast<f32>(per);
             const int x0 = static_cast<int>(std::floor(fx)), y0 = static_cast<int>(std::floor(fy)), z0 = static_cast<int>(std::floor(fz));
-            const f32 tx = fx - x0, ty = fy - y0, tz = fz - z0;
+            const f32 tx = fx - static_cast<f32>(x0), ty = fy - static_cast<f32>(y0), tz = fz - static_cast<f32>(z0);
             // Quintic C2 smoothstep prevents grid crease artifacts on large cumulus domes
             const f32 sx = tx * tx * tx * (tx * (tx * 6.0f - 15.0f) + 10.0f);
             const f32 sy = ty * ty * ty * (ty * (ty * 6.0f - 15.0f) + 10.0f);
