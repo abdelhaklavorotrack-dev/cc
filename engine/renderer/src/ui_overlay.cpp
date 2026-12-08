@@ -1,5 +1,6 @@
 #include "nova/renderer/ui_overlay.hpp"
 
+#include "nova/core/asset_paths.hpp"
 #include "nova/core/log.hpp"
 #include "nova/renderer/asset_exporter.hpp"
 #include "ui_font_raster.hpp"
@@ -256,7 +257,7 @@ void UiOverlay::bake_font() {
                     vis.rgba[p * 4u + 3u] = 255u;
                 }
                 (void)save_image_png(
-                    "C:/Users/ipiou/.gemini/antigravity/brain/5977e963-f92e-4c0f-907b-0ef6d6ac9d93/scratch/sdf_icons.png",
+                    (core::diagnostics_dir() / "sdf_icons.png").generic_string(),
                     vis);
             }
         }
@@ -288,7 +289,7 @@ void UiOverlay::bake_font() {
                     has_msdf_ = true;
                     if (std::getenv("NOVA_DUMP_FONT_ATLAS")) {
                         (void)save_image_png(
-                            "C:/Users/ipiou/.gemini/antigravity/brain/5977e963-f92e-4c0f-907b-0ef6d6ac9d93/scratch/msdf_font.png",
+                            (core::diagnostics_dir() / "msdf_font.png").generic_string(),
                             ma.image);
                     }
                 }
@@ -502,7 +503,7 @@ bool UiOverlay::bake_face(int key_px, bool semibold, FontFace& out) const {
             vis.rgba[p * 4u + 3u] = 255u;
         }
         (void)save_image_png(
-            "C:/Users/ipiou/.gemini/antigravity/brain/5977e963-f92e-4c0f-907b-0ef6d6ac9d93/scratch/font_atlas_13.png",
+            (core::diagnostics_dir() / "font_atlas_13.png").generic_string(),
             vis);
     }
 

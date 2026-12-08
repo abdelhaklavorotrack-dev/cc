@@ -8,6 +8,7 @@
 // Window controls: hold right mouse to look, WASD move, Q/E down/up, Shift faster, Esc quit.
 // Exit code 77 means no usable Vulkan device.
 
+#include "nova/core/asset_paths.hpp"
 #include "nova/core/log.hpp"
 #include "nova/core/time.hpp"
 #include "nova/platform/window.hpp"
@@ -87,7 +88,9 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         const std::string_view arg = argv[i];
         const bool has_value = i + 1 < argc;
-        if (arg == "--headless") {
+        if (arg == "--assets-dir" && has_value) {
+            core::set_assets_dir_override(argv[++i]);
+        } else if (arg == "--headless") {
             wdesc.backend = platform::Backend::Headless;
         } else if (arg == "--frames" && has_value) {
             parse_number(argv[++i], max_frames);

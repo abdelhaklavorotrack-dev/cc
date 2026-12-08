@@ -8,6 +8,13 @@ on:
   workflow_dispatch:
 
 jobs:
+  personal-paths:
+    name: No personal absolute paths
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tools/check_personal_paths.sh
+
   build-macos:
     name: macOS Apple Silicon (MoltenVK / Metal)
     runs-on: macos-14

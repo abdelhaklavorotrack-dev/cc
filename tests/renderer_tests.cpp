@@ -10,6 +10,7 @@
 #include "nova/renderer/world_renderer.hpp"
 
 #include <chrono>
+#include <cstdlib>
 #include <fstream>
 
 TEST_CASE("water mesh is tessellated, tagged and faces upward") {
@@ -273,9 +274,10 @@ TEST_CASE("hdri_loader: universal Radiance HDR (RLE + streaming 16K), PFM, and e
     CHECK(pfm_img.info.avg_luminance == doctest::Approx(1.5703f).epsilon(0.05f));
     std::filesystem::remove(pfm_path, ec);
 
-    // 3. Real 424 MB 16K (16384x8192) Radiance HDR verification when present locally
-    const std::filesystem::path real_16k = "C:/Users/ipiou/Desktop/images files/785-hdri-skies-com.hdr";
-    if (std::filesystem::exists(real_16k, ec)) {
+    // 3. Optional large real-world HDR (e.g. 16K Radiance): opt in by pointing NOVA_TEST_HDRI_16K at the file.
+    const char* real_16k_env = std::getenv("NOVA_TEST_HDRI_16K");
+    const std::filesystem::path real_16k = real_16k_env ? real_16k_env : "";
+    if (!real_16k.empty() && std::filesystem::exists(real_16k, ec)) {
         HdriImage big{};
         std::string big_err;
         REQUIRE(load_hdri_image(real_16k, big, &big_err, 4096u));

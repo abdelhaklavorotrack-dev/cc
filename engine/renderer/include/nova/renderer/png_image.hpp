@@ -6,6 +6,7 @@
 // - Procedural PBR PNG Texture Baker & Disk Loader (wall_albedo.png, wall_normal.png, wall_roughness.png,
 //   wall_displacement.png, mud_albedo.png, mud_height.png)
 
+#include "nova/core/asset_paths.hpp"
 #include "nova/core/log.hpp"
 #include "nova/core/types.hpp"
 #include "nova/math/math.hpp"
@@ -425,18 +426,10 @@ inline u8 to_u8(f32 x) noexcept {
 // Bake (if missing) and load the 6 PBR .png texture files from disk
 inline PbrPngSet ensure_pbr_png_assets(const std::string& preferred_dir = "assets/textures") {
     std::string dir = preferred_dir;
-    const std::array<std::string, 5> candidates = {
-        preferred_dir,
-        "C:/Users/ipiou/.gemini/antigravity/scratch/NOVA_guerrilla_c519e86/NOVA/assets/textures",
-        "C:/Users/ipiou/.gemini/antigravity/scratch/NOVA_village_78c42f3/NOVA/assets/textures",
-        "../../../../assets/textures",
-        "../assets/textures",
-    };
-    for (const std::string& cand : candidates) {
-        std::error_code ec;
-        if (std::filesystem::exists(cand + "/wall_albedo.png", ec)) {
-            dir = cand;
-            break;
+    std::error_code probe_ec;
+    if (!std::filesystem::exists(preferred_dir + "/wall_albedo.png", probe_ec)) {
+        if (const auto found = nova::core::resolve_asset("textures/wall_albedo.png")) {
+            dir = found->parent_path().generic_string();
         }
     }
     std::error_code ec;

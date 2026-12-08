@@ -2,6 +2,7 @@
 
 #include "village_scene.hpp"
 
+#include "nova/core/asset_paths.hpp"
 #include "nova/core/log.hpp"
 #include "nova/renderer/png_image.hpp"
 #include "nova/renderer/world_renderer.hpp"
@@ -712,13 +713,8 @@ public:
     void pbr_ground_surfaces() {
         auto load_tex = [](const std::string& fname) {
             image::PngImage img;
-            const std::array<std::string, 3> dirs = {
-                "assets/textures",
-                "C:/Users/ipiou/.gemini/antigravity/scratch/NOVA_guerrilla_c519e86/NOVA/assets/textures",
-                "../../../../assets/textures",
-            };
-            for (const auto& d : dirs) {
-                if (image::load_png(d + "/" + fname, img) && img.valid()) return img;
+            if (const auto path = core::resolve_asset(std::filesystem::path("textures") / fname)) {
+                (void)image::load_png(path->generic_string(), img);
             }
             return img;
         };
@@ -983,13 +979,8 @@ Scene build_scene() {
 VillageMaterials upload_village_materials(renderer::WorldRenderer& world) {
     auto load_png_raw = [&](const std::string& fname) -> image::PngImage {
         image::PngImage img;
-        const std::array<std::string, 3> dirs = {
-            "assets/textures",
-            "C:/Users/ipiou/.gemini/antigravity/scratch/NOVA_guerrilla_c519e86/NOVA/assets/textures",
-            "../../../../assets/textures",
-        };
-        for (const auto& d : dirs) {
-            if (image::load_png(d + "/" + fname, img) && img.valid()) {
+        if (const auto path = core::resolve_asset(std::filesystem::path("textures") / fname)) {
+            if (image::load_png(path->generic_string(), img) && img.valid()) {
                 return img;
             }
         }

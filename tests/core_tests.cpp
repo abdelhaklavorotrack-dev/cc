@@ -1,4 +1,5 @@
 #include "nova/core/assert.hpp"
+#include "nova/core/asset_paths.hpp"
 #include "nova/core/fs_atomic.hpp"
 #include "nova/core/log.hpp"
 #include "nova/core/time.hpp"
@@ -110,4 +111,31 @@ TEST_CASE("fs_atomic: Unicode / Arabic scene paths save and overwrite atomically
     CHECK(got == "v2_payload_updated");
 
     std::filesystem::remove_all(dir, ec);
+}
+
+TEST_CASE("asset_paths: --assets-dir override is searched first and resolves relative assets") {
+    std::error_code ec;
+    const auto root = std::filesystem::temp_directory_path(ec) / "nova_test_asset_root";
+    std::filesystem::remove_all(root, ec);
+    std::filesystem::create_directories(root / "textures", ec);
+    { std::ofstream(root / "textures" / "probe.png") << "x"; }
+
+    core::set_assets_dir_override(root);
+    const auto roots = core::asset_root_candidates();
+    REQUIRE(!roots.empty());
+    CHECK(roots.front() == std::filesystem::weakly_canonical(root, ec));
+    CHECK(core::asset_root() == roots.front());
+
+    const auto found = core::resolve_asset("textures/probe.png");
+    REQUIRE(found.has_value());
+    CHECK(std::filesystem::equivalent(*found, root / "textures" / "probe.png", ec));
+    CHECK_FALSE(core::resolve_asset("textures/does_not_exist_nova.png").has_value());
+
+    core::set_assets_dir_override({});
+    std::filesystem::remove_all(root, ec);
+}
+
+TEST_CASE("asset_paths: diagnostics_dir is a writable directory") {
+    std::error_code ec;
+    CHECK(std::filesystem::is_directory(core::diagnostics_dir(), ec));
 }
