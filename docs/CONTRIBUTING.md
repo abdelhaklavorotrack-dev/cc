@@ -12,7 +12,11 @@ tools/check_test_counts.sh      # no hand-written test counts in docs/workflows
 tools/check_timing_asserts.sh   # wall-clock budgets are gated by NOVA_PERF_ASSERTS
 tools/check_comment_style.sh origin/<base-branch>   # added comments follow docs/COMMENT_STYLE.md
 tools/check_roadmap_ids.sh      # every P<n>-<nn> ID mentioned in docs exists in docs/ROADMAP.md
+python3 tools/check_module_includes.py  # cross-module includes only reach linked modules (ADR 0017)
 ```
+
+Module layering itself is checked when CMake configures (`cmake/NovaLayers.cmake`, ADR 0017). A new module
+needs a row there, and an upward or forbidden dependency fails configure with the offending edge.
 
 ## Formatting and static analysis
 

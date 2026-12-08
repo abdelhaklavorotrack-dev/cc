@@ -32,7 +32,7 @@ Status: **done** · **in review** (open PR) · **in progress** · **planned** ·
 |----|------|--------|
 | P1-01 | Separate gameplay from renderer | planned |
 | P1-02 | Move Actor commands into `engine/world` | planned |
-| P1-03 | Enforce module layering in CMake | planned |
+| P1-03 | Enforce module layering in CMake (ADR 0017) | in review |
 | P1-04 | Work-stealing job system | planned |
 | P1-05 | One thread pool for Jolt and the renderer | planned |
 | P1-06 | Memory: frame arena and tagged allocation | planned |

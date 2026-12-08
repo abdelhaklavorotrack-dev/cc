@@ -77,3 +77,15 @@ if(TARGET nova_guerrilla)
     set_tests_properties(guerrilla.headless_smoke PROPERTIES SKIP_RETURN_CODE 77 FAIL_REGULAR_EXPRESSION
                          "Validation Error")
 endif()
+
+# Module layer check (ADR 0017): the fixture must configure cleanly for "ok" and fail for every violation.
+foreach(layer_case ok upward cycle forbid)
+    add_test(NAME cmake.layers_${layer_case}
+             COMMAND ${CMAKE_COMMAND} -S ${CMAKE_CURRENT_SOURCE_DIR}/cmake/layers
+                     -B ${CMAKE_CURRENT_BINARY_DIR}/layer_fixture_${layer_case}
+                     -DCASE=${layer_case} -DNOVA_SOURCE_DIR=${PROJECT_SOURCE_DIR})
+    if(NOT layer_case STREQUAL "ok")
+        # Match the diagnostic, not just a non-zero exit, so an unrelated configure error cannot pass.
+        set_tests_properties(cmake.layers_${layer_case} PROPERTIES PASS_REGULAR_EXPRESSION "layering violations")
+    endif()
+endforeach()

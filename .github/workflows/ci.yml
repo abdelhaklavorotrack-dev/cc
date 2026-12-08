@@ -46,6 +46,8 @@ jobs:
         run: bash tools/check_test_counts.sh
       - name: Timing assertions gated
         run: bash tools/check_timing_asserts.sh
+      - name: Module includes follow link dependencies
+        run: python3 tools/check_module_includes.py
       - name: Comment style on added lines
         if: github.event_name == 'pull_request'
         run: bash tools/check_comment_style.sh "origin/${{ github.base_ref }}"

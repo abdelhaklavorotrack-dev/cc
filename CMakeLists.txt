@@ -46,6 +46,10 @@ if(NOVA_WITH_VULKAN)
     add_subdirectory(engine/gameplay)
 endif()
 
+# Module layering (ADR 0017): fails configure on an upward edge, a cycle or a forbidden dependency.
+include(NovaLayers)
+nova_verify_layers()
+
 if(NOVA_BUILD_SANDBOX AND NOVA_WITH_VULKAN)
     add_subdirectory(apps/sandbox)
     add_subdirectory(apps/village)

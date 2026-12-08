@@ -19,6 +19,8 @@ engine/<module>/
 
 Rules:
 1. **Layering is one-way.** A module may depend only on modules in lower layers. No cycles.
+   *The table below is superseded by [ADR 0017](0017-module-layers-v2.md), which lists the current modules
+   and enforces the rule at configure time.*
 
    | Layer | Modules |
    |-------|---------|
