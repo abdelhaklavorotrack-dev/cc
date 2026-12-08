@@ -91,8 +91,10 @@ void node_world_matrices(const ModelData& model, std::span<const NodeTransform> 
     const usize n = model.nodes.size();
     world.resize(n);
     // 0 = pending, 1 = done; parents are resolved on demand (glTF does not order nodes).
-    std::vector<u8> done(n, 0);
-    std::vector<usize> chain;
+    // Thread-local scratch avoids per-frame heap allocations across animation/IK evaluations.
+    thread_local std::vector<u8> done;
+    thread_local std::vector<usize> chain;
+    done.assign(n, 0);
     for (usize i = 0; i < n; ++i) {
         usize cur = i;
         chain.clear();
@@ -128,16 +130,18 @@ void skin_primitive(const ModelData& model, const ModelPrimitive& prim, std::spa
             out[v].position = math::transform_point(m, src[v].position);
             out[v].normal = math::transform_normal(m, src[v].normal);
             const Vec4 t4 = m * Vec4{src[v].tangent.x, src[v].tangent.y, src[v].tangent.z, 0.0f};
-            out[v].tangent = {t4.x, t4.y, t4.z, src[v].tangent.w};
+            const Vec3 tn = math::normalize(Vec3{t4.x, t4.y, t4.z});
+            out[v].tangent = {tn.x, tn.y, tn.z, src[v].tangent.w};
         }
         return;
     }
     const SkinData& skin = model.skins[static_cast<usize>(prim.skin)];
-    // Joint matrices as 3x4 rows for a tight inner loop.
+    // Joint matrices as 3x4 rows for a tight inner loop (thread-local buffer = zero per-frame allocs).
     struct Affine {
         f32 r[3][4];
     };
-    std::vector<Affine> joints(skin.joints.size());
+    thread_local std::vector<Affine> joints;
+    joints.resize(skin.joints.size());
     for (usize j = 0; j < joints.size(); ++j) {
         const i32 node = skin.joints[j];
         const Mat4 m = (node >= 0 && static_cast<usize>(node) < world.size() ? world[static_cast<usize>(node)]
@@ -149,34 +153,43 @@ void skin_primitive(const ModelData& model, const ModelPrimitive& prim, std::spa
             }
         }
     }
+    const usize n_joints = joints.size();
     for (usize v = 0; v < src.size(); ++v) {
         const auto& ji = prim.joints[v];
         const Vec4& w = prim.weights[v];
         const f32 wk[4] = {w.x, w.y, w.z, w.w};
         Affine m{};
         for (int k = 0; k < 4; ++k) {
-            if (wk[k] == 0.0f) {
+            const f32 weight = wk[k];
+            if (weight == 0.0f) {
                 continue;
             }
-            const Affine& a = joints[ji[static_cast<usize>(k)]];
-            for (int row = 0; row < 3; ++row) {
-                for (int c = 0; c < 4; ++c) {
-                    m.r[row][c] += a.r[row][c] * wk[k];
-                }
+            const usize jidx = ji[static_cast<usize>(k)];
+            if (jidx >= n_joints) {
+                continue;
             }
+            const Affine& a = joints[jidx];
+            m.r[0][0] += a.r[0][0] * weight; m.r[0][1] += a.r[0][1] * weight;
+            m.r[0][2] += a.r[0][2] * weight; m.r[0][3] += a.r[0][3] * weight;
+            m.r[1][0] += a.r[1][0] * weight; m.r[1][1] += a.r[1][1] * weight;
+            m.r[1][2] += a.r[1][2] * weight; m.r[1][3] += a.r[1][3] * weight;
+            m.r[2][0] += a.r[2][0] * weight; m.r[2][1] += a.r[2][1] * weight;
+            m.r[2][2] += a.r[2][2] * weight; m.r[2][3] += a.r[2][3] * weight;
         }
         const Vertex& s = src[v];
         Vertex& d = out[v];
         d = s;
-        auto xf = [&](const Vec3& p, f32 wcoord) -> Vec3 {
-            return {m.r[0][0] * p.x + m.r[0][1] * p.y + m.r[0][2] * p.z + m.r[0][3] * wcoord,
-                    m.r[1][0] * p.x + m.r[1][1] * p.y + m.r[1][2] * p.z + m.r[1][3] * wcoord,
-                    m.r[2][0] * p.x + m.r[2][1] * p.y + m.r[2][2] * p.z + m.r[2][3] * wcoord};
-        };
-        d.position = xf(s.position, 1.0f);
-        // Rig scales are uniform per joint, so the linear part transforms normals up to scale.
-        d.normal = math::normalize(xf(s.normal, 0.0f));
-        const Vec3 t = math::normalize(xf({s.tangent.x, s.tangent.y, s.tangent.z}, 0.0f));
+        const Vec3& p = s.position;
+        d.position = {m.r[0][0] * p.x + m.r[0][1] * p.y + m.r[0][2] * p.z + m.r[0][3],
+                      m.r[1][0] * p.x + m.r[1][1] * p.y + m.r[1][2] * p.z + m.r[1][3],
+                      m.r[2][0] * p.x + m.r[2][1] * p.y + m.r[2][2] * p.z + m.r[2][3]};
+        const Vec3& nrm = s.normal;
+        d.normal = math::normalize(Vec3{m.r[0][0] * nrm.x + m.r[0][1] * nrm.y + m.r[0][2] * nrm.z,
+                                        m.r[1][0] * nrm.x + m.r[1][1] * nrm.y + m.r[1][2] * nrm.z,
+                                        m.r[2][0] * nrm.x + m.r[2][1] * nrm.y + m.r[2][2] * nrm.z});
+        const Vec3 t = math::normalize(Vec3{m.r[0][0] * s.tangent.x + m.r[0][1] * s.tangent.y + m.r[0][2] * s.tangent.z,
+                                            m.r[1][0] * s.tangent.x + m.r[1][1] * s.tangent.y + m.r[1][2] * s.tangent.z,
+                                            m.r[2][0] * s.tangent.x + m.r[2][1] * s.tangent.y + m.r[2][2] * s.tangent.z});
         d.tangent = {t.x, t.y, t.z, s.tangent.w};
     }
 }

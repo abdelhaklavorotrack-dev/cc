@@ -1,0 +1,14 @@
+nova_add_module(gameplay
+    SOURCES
+        src/pawn_animation.cpp
+        src/pawn_controller.cpp
+        src/pawn_blueprint.cpp
+        src/pawn_system.cpp
+        src/ai_pawn.cpp
+        src/pawn_pose_edit.cpp
+        src/navmesh.cpp
+    PUBLIC_DEPS
+        Nova::core
+        Nova::math
+        Nova::actor
+        Nova::renderer)

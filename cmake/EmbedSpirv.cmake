@@ -1,5 +1,19 @@
 # Converts a SPIR-V binary into a C++ header with a u32 array.
 #   cmake -DINPUT=<file.spv> -DOUTPUT=<file.hpp> -DSYMBOL=<name> -P EmbedSpirv.cmake
+
+find_program(_NOVA_PYTHON NAMES python3 python)
+if(_NOVA_PYTHON)
+    execute_process(
+        COMMAND "${_NOVA_PYTHON}" -c
+            "import struct, sys; data = open(sys.argv[1], 'rb').read(); assert len(data) % 4 == 0; words = struct.unpack(f'<{len(data)//4}I', data); lines = [','.join(f'0x{w:08x}u' for w in words[i:i+8]) for i in range(0, len(words), 8)]; open(sys.argv[2], 'w', encoding='utf-8').write(f'// Generated from {sys.argv[1]}. Do not edit.\\n#pragma once\\n#include <cstdint>\\n\\ninline constexpr std::uint32_t {sys.argv[3]}[] = {{\\n    ' + ',\\n    '.join(lines) + '\\n};\\n')"
+            "${INPUT}" "${OUTPUT}" "${SYMBOL}"
+        RESULT_VARIABLE _py_res
+    )
+    if(_py_res EQUAL 0)
+        return()
+    endif()
+endif()
+
 file(READ "${INPUT}" hex HEX)
 string(LENGTH "${hex}" len)
 math(EXPR rem "${len} % 8")

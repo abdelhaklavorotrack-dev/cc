@@ -1,0 +1,18 @@
+#version 450
+// Clear one set of persistent 3D fields before first use or after resource reallocation.
+// Host dispatches twice: mode 0 binds velocityA/stateA/pressureA, mode 1 binds B slots.
+layout(local_size_x=8,local_size_y=8,local_size_z=8) in;
+layout(set=0,binding=4,rgba16f) writeonly uniform image3D uVelocityOut;
+layout(set=0,binding=5,rgba16f) writeonly uniform image3D uStateOut;
+layout(set=0,binding=6,r32f) writeonly uniform image3D uPressureOut;
+layout(set=0,binding=7,r32f) writeonly uniform image3D uDivergenceOut;
+layout(set=0,binding=9,std140) uniform SimParams { vec4 domainMin; vec4 domainSize; uvec4 dimsSourceCount; vec4 dtVorticityBuoyancyCooling; vec4 dissipation; } sim;
+layout(push_constant) uniform PassParams { uint mode; } pass;
+void main(){
+    ivec3 id=ivec3(gl_GlobalInvocationID.xyz), n=ivec3(sim.dimsSourceCount.xyz);
+    if(any(greaterThanEqual(id,n))) return;
+    imageStore(uVelocityOut,id,vec4(0.0));
+    imageStore(uStateOut,id,vec4(0.0));
+    imageStore(uPressureOut,id,vec4(0.0));
+    if(pass.mode==0u) imageStore(uDivergenceOut,id,vec4(0.0));
+}

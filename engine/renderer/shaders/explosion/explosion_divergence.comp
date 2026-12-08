@@ -1,0 +1,20 @@
+#version 450
+// Divergence of the advected velocity. Solid domain boundaries use zero normal flow.
+layout(local_size_x=8,local_size_y=8,local_size_z=8) in;
+layout(set=0,binding=0) uniform sampler3D uVelocityIn;
+layout(set=0,binding=7,r32f) writeonly uniform image3D uDivergenceOut;
+layout(set=0,binding=9,std140) uniform SimParams { vec4 domainMin; vec4 domainSize; uvec4 dimsSourceCount; vec4 dtVorticityBuoyancyCooling; } sim;
+vec3 sampleV(ivec3 p,ivec3 n){
+    if(any(lessThan(p,ivec3(0)))||any(greaterThanEqual(p,n))) return vec3(0.0);
+    return texelFetch(uVelocityIn,p,0).xyz;
+}
+void main(){
+    ivec3 id=ivec3(gl_GlobalInvocationID.xyz), n=ivec3(sim.dimsSourceCount.xyz);
+    if(any(greaterThanEqual(id,n))) return;
+    vec3 h=sim.domainSize.xyz/vec3(n);
+    vec3 xp=sampleV(id+ivec3(1,0,0),n), xm=sampleV(id-ivec3(1,0,0),n);
+    vec3 yp=sampleV(id+ivec3(0,1,0),n), ym=sampleV(id-ivec3(0,1,0),n);
+    vec3 zp=sampleV(id+ivec3(0,0,1),n), zm=sampleV(id-ivec3(0,0,1),n);
+    float div=(xp.x-xm.x)/(2.0*h.x)+(yp.y-ym.y)/(2.0*h.y)+(zp.z-zm.z)/(2.0*h.z);
+    imageStore(uDivergenceOut,id,vec4(div,0.0,0.0,0.0));
+}

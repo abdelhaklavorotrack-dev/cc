@@ -1,5 +1,12 @@
 nova_add_module(core
     SOURCES
+        src/asset_paths.cpp
         src/assert.cpp
+        src/fs_atomic.cpp
         src/log.cpp
-        src/time.cpp)
+        src/time.cpp
+        src/cpu_profiler.cpp
+        src/crash_reporter.cpp
+        src/pak_archive.cpp
+    PRIVATE_DEPS
+        nova_zstd)

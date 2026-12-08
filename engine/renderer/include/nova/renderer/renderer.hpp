@@ -28,6 +28,7 @@ struct DirectionalLight {
 
 struct MeshId {
     u32 id = 0; // 0 is invalid
+    bool operator==(const MeshId&) const = default;
 };
 
 struct DrawItem {

@@ -10,6 +10,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  personal-paths:
+    name: no-personal-paths
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tools/check_personal_paths.sh
+
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}

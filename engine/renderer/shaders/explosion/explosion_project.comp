@@ -1,0 +1,18 @@
+#version 450
+// Helmholtz projection: removes the pressure gradient and restores incompressibility.
+layout(local_size_x=8,local_size_y=8,local_size_z=8) in;
+layout(set=0,binding=0) uniform sampler3D uVelocityIn;
+layout(set=0,binding=2) uniform sampler3D uPressureIn;
+layout(set=0,binding=4,rgba16f) writeonly uniform image3D uVelocityOut;
+layout(set=0,binding=9,std140) uniform SimParams { vec4 domainMin; vec4 domainSize; uvec4 dimsSourceCount; vec4 dtVorticityBuoyancyCooling; } sim;
+float pAt(ivec3 p,ivec3 n){ if(any(lessThan(p,ivec3(0)))||any(greaterThanEqual(p,n))) return 0.0; return texelFetch(uPressureIn,p,0).r; }
+void main(){
+    ivec3 id=ivec3(gl_GlobalInvocationID.xyz), n=ivec3(sim.dimsSourceCount.xyz);
+    if(any(greaterThanEqual(id,n))) return;
+    vec3 h=sim.domainSize.xyz/vec3(n);
+    vec3 grad=vec3(pAt(id+ivec3(1,0,0),n)-pAt(id-ivec3(1,0,0),n),
+                   pAt(id+ivec3(0,1,0),n)-pAt(id-ivec3(0,1,0),n),
+                   pAt(id+ivec3(0,0,1),n)-pAt(id-ivec3(0,0,1),n))/(2.0*h);
+    vec3 v=texelFetch(uVelocityIn,id,0).xyz-grad;
+    imageStore(uVelocityOut,id,vec4(v,0.0));
+}

@@ -1,0 +1,99 @@
+name: NOVA-LuminaRT Multi-Platform Build (Windows, macOS, Linux)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  personal-paths:
+    name: No personal absolute paths
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tools/check_personal_paths.sh
+
+  build-macos:
+    name: macOS Apple Silicon (MoltenVK / Metal)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Ninja & MoltenVK (Vulkan Loader + Metal translation)
+        run: |
+          brew install ninja molten-vk vulkan-loader
+
+      - name: Configure CMake (macOS arm64 Release)
+        env:
+          VK_ICD_FILENAMES: /opt/homebrew/etc/vulkan/icd.d/MoltenVK_icd.json
+        run: |
+          cmake -B build-macos -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build NOVA Studio & Tests
+        run: |
+          cmake --build build-macos --target nova_guerrilla nova_tests --parallel
+
+      - name: Run Unit Tests (93 tests)
+        run: |
+          ./build-macos/tests/nova_tests
+
+      - name: Package Portable NOVA-Studio.app (macOS arm64)
+        run: |
+          APP="dist/NOVA-Studio.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/assets/viewmodels" "$APP/Contents/Resources/assets/textures/benchmark_floor" "$APP/Contents/Resources/assets/audio" "$APP/Contents/Resources/assets/ui"
+          cp build-macos/apps/guerrilla/nova_guerrilla "$APP/Contents/MacOS/NOVA-Studio"
+          chmod +x "$APP/Contents/MacOS/NOVA-Studio"
+          cp assets/viewmodels/fps_ak74m.glb "$APP/Contents/Resources/assets/viewmodels/" 2>/dev/null || true
+          cp -R assets/textures/benchmark_floor/* "$APP/Contents/Resources/assets/textures/benchmark_floor/" 2>/dev/null || true
+          cp -R assets/audio/* "$APP/Contents/Resources/assets/audio/" 2>/dev/null || true
+          cp -R assets/ui/* "$APP/Contents/Resources/assets/ui/" 2>/dev/null || true
+          cat > "$APP/Contents/Info.plist" << 'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>CFBundleExecutable</key><string>NOVA-Studio</string>
+            <key>CFBundleIdentifier</key><string>com.nova.luminart.studio</string>
+            <key>CFBundleName</key><string>NOVA Studio</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleVersion</key><string>1.0</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict></plist>
+          EOF
+          cd dist && zip -r -y NOVA-Studio-macOS-arm64.zip NOVA-Studio.app
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NOVA-Studio-macOS-arm64
+          path: dist/NOVA-Studio-macOS-arm64.zip
+
+  build-windows:
+    name: Windows x64 (MSVC Release)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure & Build
+        run: |
+          cmake -B build-win -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-win --config Release --target nova_guerrilla nova_tests --parallel
+      - name: Run Unit Tests
+        run: |
+          .\build-win\tests\Release\nova_tests.exe
+
+  build-linux:
+    name: Linux x64 (GCC Release)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libvulkan-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libwayland-dev libxkbcommon-dev
+      - name: Configure & Build
+        run: |
+          cmake -B build-linux -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-linux --target nova_guerrilla nova_tests --parallel
+      - name: Run Unit Tests
+        run: |
+          ./build-linux/tests/nova_tests

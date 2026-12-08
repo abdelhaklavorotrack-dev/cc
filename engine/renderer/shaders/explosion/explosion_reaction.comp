@@ -1,0 +1,19 @@
+#version 450
+// Finite-rate combustion / thermal relaxation for state=(smoke, heat, fuel, soot).
+layout(local_size_x=8,local_size_y=8,local_size_z=8) in;
+layout(set=0,binding=1) uniform sampler3D uStateIn;
+layout(set=0,binding=5,rgba16f) writeonly uniform image3D uStateOut;
+layout(set=0,binding=9,std140) uniform SimParams { vec4 domainMin; vec4 domainSize; uvec4 dimsSourceCount; vec4 dtVorticityBuoyancyCooling; vec4 dissipation; } sim;
+void main(){
+    ivec3 id=ivec3(gl_GlobalInvocationID.xyz), n=ivec3(sim.dimsSourceCount.xyz);
+    if(any(greaterThanEqual(id,n))) return;
+    float dt=max(sim.dtVorticityBuoyancyCooling.x,1e-5);
+    vec4 s=texelFetch(uStateIn,id,0);
+    float burn=min(max(s.z,0.0),max(s.y,0.0)*0.82*dt+0.12*dt);
+    s.z=max(0.0,s.z-burn-sim.dissipation.z*s.z*dt);
+    s.y=max(0.0,s.y+burn*1.65-sim.dtVorticityBuoyancyCooling.w*s.y*dt);
+    s.x=max(0.0,s.x+burn*0.68-sim.dissipation.y*s.x*dt);
+    s.w=max(0.0,s.w+burn*0.26-sim.dissipation.w*s.w*dt);
+    // Hot gas expands and rises in the advection stage; smoke persists longer than flame.
+    imageStore(uStateOut,id,clamp(s,vec4(0.0),vec4(16.0,8.0,8.0,8.0)));
+}

@@ -8,10 +8,12 @@
 // Window controls: hold right mouse to look, WASD move, Q/E down/up, Shift faster, Esc quit.
 // Exit code 77 means no usable Vulkan device.
 
+#include "nova/core/asset_paths.hpp"
 #include "nova/core/log.hpp"
 #include "nova/core/time.hpp"
 #include "nova/platform/window.hpp"
 #include "nova/renderer/model.hpp"
+#include "nova/renderer/png_image.hpp"
 #include "nova/renderer/world_renderer.hpp"
 #include "nova/rhi/rhi.hpp"
 
@@ -54,6 +56,9 @@ void parse_number(const char* s, T& out) {
 }
 
 bool write_ppm(const std::string& path, const std::vector<u8>& rgba, u32 w, u32 h) {
+    if (path.size() >= 4 && path.substr(path.size() - 4) == ".png") {
+        return image::save_png(path, rgba.data(), w, h);
+    }
     std::FILE* f = std::fopen(path.c_str(), "wb");
     if (!f) {
         return false;
@@ -69,9 +74,9 @@ bool write_ppm(const std::string& path, const std::vector<u8>& rgba, u32 w, u32 
 
 int main(int argc, char** argv) {
     platform::WindowDesc wdesc;
-    wdesc.title = "NOVA Village";
-    wdesc.width = 1600;
-    wdesc.height = 900;
+    wdesc.title = "NOVA Village (2K)";
+    wdesc.width = 2560;
+    wdesc.height = 1440;
     rhi::DeviceDesc ddesc;
     u64 max_frames = 0;
     std::string screenshot;
@@ -83,7 +88,9 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         const std::string_view arg = argv[i];
         const bool has_value = i + 1 < argc;
-        if (arg == "--headless") {
+        if (arg == "--assets-dir" && has_value) {
+            core::set_assets_dir_override(argv[++i]);
+        } else if (arg == "--headless") {
             wdesc.backend = platform::Backend::Headless;
         } else if (arg == "--frames" && has_value) {
             parse_number(argv[++i], max_frames);
@@ -134,6 +141,7 @@ int main(int argc, char** argv) {
 
     Stopwatch build_timer;
     const village::Scene builder = village::build_scene();
+    const village::VillageMaterials mats = village::upload_village_materials(world);
     const MeshData& terrain = builder.terrain;
     std::vector<renderer::WorldDrawItem> items = {
         {world.upload(terrain)},
@@ -141,9 +149,18 @@ int main(int argc, char** argv) {
         {world.upload(builder.foliage)},
         {world.upload(builder.two_sided), Mat4::identity(), true},
         {world.upload(builder.water), Mat4::identity(), false, false},
+        {world.upload(builder.stone_walls), Mat4::identity(), false, true, mats.stone_wall},
+        {world.upload(builder.dirt_road), Mat4::identity(), false, false, mats.dirt_road},
+        {world.upload(builder.mud_patches), Mat4::identity(), false, false, mats.mud_patches},
+        {world.upload(builder.forest_floor), Mat4::identity(), false, false, mats.forest_floor},
+        {world.upload(builder.wood_props), Mat4::identity(), false, true, mats.wood_props},
+        {world.upload(builder.tree_bark), Mat4::identity(), false, true, mats.tree_bark},
     };
     usize tris = (terrain.indices.size() + builder.opaque.indices.size() + builder.foliage.indices.size() +
-                  builder.two_sided.indices.size() + builder.water.indices.size()) / 3;
+                  builder.two_sided.indices.size() + builder.water.indices.size() +
+                  builder.stone_walls.indices.size() + builder.dirt_road.indices.size() +
+                  builder.mud_patches.indices.size() + builder.forest_floor.indices.size() +
+                  builder.wood_props.indices.size() + builder.tree_bark.indices.size()) / 3;
     if (!model_path.empty()) {
         // Imported glTF asset, standing on the terrain at (model_x, model_z).
         std::string error;
