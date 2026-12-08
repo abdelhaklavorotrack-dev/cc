@@ -72,7 +72,6 @@ void set_assets_dir_override(const fs::path& dir) {
 }
 
 fs::path executable_dir() {
-    std::error_code ec;
 #ifdef _WIN32
     wchar_t buf[4096]{};
     const DWORD len = GetModuleFileNameW(nullptr, buf, 4096);
@@ -82,8 +81,10 @@ fs::path executable_dir() {
     char buf[4096]{};
     uint32_t sz = sizeof(buf);
     if (_NSGetExecutablePath(buf, &sz) != 0) return {};
+    std::error_code ec;
     return fs::weakly_canonical(buf, ec).parent_path();
 #else
+    std::error_code ec;
     const fs::path exe = fs::read_symlink("/proc/self/exe", ec);
     return ec ? fs::path{} : exe.parent_path();
 #endif
