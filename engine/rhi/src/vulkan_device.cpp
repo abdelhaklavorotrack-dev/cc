@@ -1182,11 +1182,6 @@ bool VulkanDevice::read_back(std::vector<u8>& rgba) {
     vkCmdCopyImageToBuffer(cmd, offscreen_.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, staging.buffer, 1, &region);
     vkEndCommandBuffer(cmd);
 
-    VkCommandBufferSubmitInfo cmd_info{VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO};
-    cmd_info.commandBuffer = cmd;
-    VkSubmitInfo2 submit{VK_STRUCTURE_TYPE_SUBMIT_INFO_2};
-    submit.commandBufferInfoCount = 1;
-    submit.pCommandBufferInfos = &cmd_info;
     const bool ok = vk_ok(submit_single_cmd(queue_, cmd, VK_NULL_HANDLE, 0, VK_NULL_HANDLE, VK_NULL_HANDLE), "readback submit") &&
                     vk_ok(vkQueueWaitIdle(queue_), "vkQueueWaitIdle");
     vkFreeCommandBuffers(device_, frames_[frame_index_].pool, 1, &cmd);
@@ -1264,11 +1259,6 @@ bool VulkanDevice::readback_texture(TextureHandle handle, std::vector<u8>& bytes
     }
 
     vkEndCommandBuffer(cmd);
-    VkCommandBufferSubmitInfo cmd_info{VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO};
-    cmd_info.commandBuffer = cmd;
-    VkSubmitInfo2 submit{VK_STRUCTURE_TYPE_SUBMIT_INFO_2};
-    submit.commandBufferInfoCount = 1;
-    submit.pCommandBufferInfos = &cmd_info;
     const bool ok = vk_ok(submit_single_cmd(queue_, cmd, VK_NULL_HANDLE, 0, VK_NULL_HANDLE, VK_NULL_HANDLE), "readback_texture submit") &&
                     vk_ok(vkQueueWaitIdle(queue_), "readback_texture wait");
     vkFreeCommandBuffers(device_, frames_[frame_index_].pool, 1, &cmd);

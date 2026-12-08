@@ -184,7 +184,7 @@ void ShallowWaterBodyCoupler::step(f32 dt) {
     for (i32 k = 0; k < nz; ++k)
         for (i32 i = 0; i < nx; ++i)
             prev[static_cast<usize>(k) * nx + i] =
-                swe.pressure_surface_at(org.x + (i + 0.5f) * dx, org.y + (k + 0.5f) * dx);
+                swe.pressure_surface_at(org.x + (static_cast<f32>(i) + 0.5f) * dx, org.y + (static_cast<f32>(k) + 0.5f) * dx);
 
     const std::vector<f32> p_old(swe.pressure().begin(), swe.pressure().end());
     swe.clear_pressure();
@@ -212,7 +212,7 @@ void ShallowWaterBodyCoupler::step(f32 dt) {
         for (i32 k = k0; k <= k1; ++k)
             for (i32 i = i0; i <= i1; ++i) {
                 const HullVerticalExtent e = hull_vertical_extent(b.hull, b.state.position, b.state.rotation,
-                                                                  org.x + (i + 0.5f) * dx, org.y + (k + 0.5f) * dx);
+                                                                  org.x + (static_cast<f32>(i) + 0.5f) * dx, org.y + (static_cast<f32>(k) + 0.5f) * dx);
                 if (e.hit) cells[static_cast<usize>(k - k0) * w + (i - i0)] = {true, e.bottom, e.top};
             }
         const auto is_hit = [&](i32 ii, i32 kk) {
@@ -233,7 +233,7 @@ void ShallowWaterBodyCoupler::step(f32 dt) {
         for (i32 k = k0; k <= k1; ++k)
             for (i32 i = i0; i <= i1; ++i) {
                 if (!on_ring(i, k)) continue;
-                sx += org.x + (i + 0.5f) * dx; sz += org.y + (k + 0.5f) * dx; ss += prev[static_cast<usize>(k) * nx + i];
+                sx += org.x + (static_cast<f32>(i) + 0.5f) * dx; sz += org.y + (static_cast<f32>(k) + 0.5f) * dx; ss += prev[static_cast<usize>(k) * nx + i];
                 n_ring += 1;
             }
         f64 mx = 0, mz = 0, ms = 0, slope_x = 0, slope_z = 0;
@@ -244,7 +244,7 @@ void ShallowWaterBodyCoupler::step(f32 dt) {
             for (i32 k = k0; k <= k1; ++k)
                 for (i32 i = i0; i <= i1; ++i) {
                     if (!on_ring(i, k)) continue;
-                    const f64 ex = org.x + (i + 0.5f) * dx - mx, ez = org.y + (k + 0.5f) * dx - mz;
+                    const f64 ex = org.x + (static_cast<f32>(i) + 0.5f) * dx - mx, ez = org.y + (static_cast<f32>(k) + 0.5f) * dx - mz;
                     const f64 es = prev[static_cast<usize>(k) * nx + i] - ms;
                     xx += ex * ex; zz += ez * ez; xz += ex * ez; xs += ex * es; zs += ez * es;
                 }
@@ -260,7 +260,7 @@ void ShallowWaterBodyCoupler::step(f32 dt) {
                 const Cell& c = cells[li];
                 if (!c.hit) continue;
                 const f32 surface_eff = have_ring
-                    ? static_cast<f32>(ms + slope_x * (org.x + (i + 0.5f) * dx - mx) + slope_z * (org.y + (k + 0.5f) * dx - mz))
+                    ? static_cast<f32>(ms + slope_x * (org.x + (static_cast<f32>(i) + 0.5f) * dx - mx) + slope_z * (org.y + (static_cast<f32>(k) + 0.5f) * dx - mz))
                     : prev[static_cast<usize>(k) * nx + i];
                 const f32 p = std::clamp(surface_eff - c.bottom, 0.0f, c.top - c.bottom);
                 head[li] = p;
@@ -277,7 +277,7 @@ void ShallowWaterBodyCoupler::step(f32 dt) {
                     return ii < i0 || ii > i1 || kk < k0 || kk > k1 || !cells[static_cast<usize>(kk - k0) * w + (ii - i0)].hit;
                 };
                 if (!(empty(i - 1, k) || empty(i + 1, k) || empty(i, k - 1) || empty(i, k + 1))) continue;
-                const f32 wx = org.x + (i + 0.5f) * dx, wz = org.y + (k + 0.5f) * dx;
+                const f32 wx = org.x + (static_cast<f32>(i) + 0.5f) * dx, wz = org.y + (static_cast<f32>(k) + 0.5f) * dx;
                 const math::Vec2 u = swe.velocity_at(wx, wz);
                 const f32 rx = b.state.linear_velocity.x - u.x, rz = b.state.linear_velocity.z - u.y;
                 const f32 speed = std::sqrt(rx * rx + rz * rz);
