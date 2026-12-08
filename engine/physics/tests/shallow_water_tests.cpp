@@ -39,7 +39,7 @@ static f64 max_speed(const ShallowWaterSim& s) {
     const f64 u = s.momentum_x()[r] / s.depth()[r], v = s.momentum_z()[r] / s.depth()[r]; m = std::max(m, std::sqrt(u*u + v*v)); }
   return m;
 }
-static f64 excess_energy_base(const ShallowWaterSim& s) { return s.total_energy(); }
+[[maybe_unused]] static f64 excess_energy_base(const ShallowWaterSim& s) { return s.total_energy(); }
 
 // ---- 1. lake at rest -------------------------------------------------------------------------
 static void test_lake_at_rest() {
@@ -228,7 +228,6 @@ static void test_friction_energy() {
     const f64 E0 = s.total_energy() - E0r; run(s, 2.0, 1.0f / 60.0f); const f64 E1 = s.total_energy() - E0r;
     std::printf("[8b] energy (walls, manning 0, small waves): excess E0=%.5f E(2 s)=%.5f change=%.3f%%\n", E0, E1, 100 * (E1 - E0) / E0);
     CHECK(std::abs(E1 - E0) < 0.01 * E0); }
-  (void)excess_energy_base;
 }
 
 // ---- 9. recenter -----------------------------------------------------------------------------
