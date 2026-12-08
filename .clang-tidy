@@ -1,0 +1,32 @@
+# Conservative baseline (spec P0-06). Checks that find real bugs are on; style-only and
+# high-noise checks are off so the first runs on changed files are actionable.
+# Tighten in small steps: enable a check, fix its hits in one PR, then keep it on.
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-branch-clone,
+  -bugprone-magic-numbers,
+  -bugprone-exception-escape,
+  performance-*,
+  -performance-enum-size,
+  -performance-avoid-endl,
+  modernize-use-nullptr,
+  modernize-use-override,
+  modernize-use-emplace,
+  modernize-redundant-void-arg,
+  readability-misleading-indentation,
+  readability-redundant-smartptr-get,
+  readability-container-size-empty,
+  readability-delete-null-pointer,
+  misc-redundant-expression,
+  misc-unused-using-decls
+
+# Only report diagnostics from NOVA's own headers, never from FetchContent dependencies.
+HeaderFilterRegex: '(engine|apps|tests)/.*\.(h|hpp|inl)$'
+FormatStyle: file
+CheckOptions:
+  - key: performance-unnecessary-value-param.AllowedTypes
+    value: 'Handle;TextureHandle;BufferHandle;PipelineHandle'

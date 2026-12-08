@@ -3,6 +3,8 @@ name: CI
 on:
   # All branches, so work branches get Windows/Linux/sanitizer results before a PR exists.
   push:
+  # Pull requests additionally get the diff-based checks (comment style, roadmap ID, lint).
+  pull_request:
   workflow_dispatch:
 
 concurrency:
@@ -10,12 +12,64 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  personal-paths:
-    name: no-personal-paths
+  hygiene:
+    name: hygiene
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: bash tools/check_personal_paths.sh
+        with:
+          fetch-depth: 0
+      - name: Personal paths
+        run: bash tools/check_personal_paths.sh
+      - name: Dependencies pinned
+        run: bash tools/check_deps_pinned.sh
+      - name: ADR sequence
+        run: bash tools/check_adr_sequence.sh
+      - name: No hard-coded test counts
+        run: bash tools/check_test_counts.sh
+      - name: Timing assertions gated
+        run: bash tools/check_timing_asserts.sh
+      - name: Comment style on added lines
+        if: github.event_name == 'pull_request'
+        run: bash tools/check_comment_style.sh "origin/${{ github.base_ref }}"
+      - name: Roadmap IDs
+        env:
+          # Passed through the environment so the PR body is never interpolated into the script.
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          printf '%s\n' "$PR_BODY" > "$RUNNER_TEMP/pr_body.md"
+          bash tools/check_roadmap_ids.sh "$RUNNER_TEMP/pr_body.md"
+
+  lint:
+    name: lint (changed files)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: seanmiddleditch/gha-setup-ninja@v5
+      - name: Install clang tools
+        run: sudo apt-get update && sudo apt-get install -y clang-format clang-tidy
+      - name: clang-format (changed lines only)
+        run: |
+          base=$(git merge-base "origin/${{ github.base_ref }}" HEAD)
+          out=$(git clang-format --diff "$base" -- '*.cpp' '*.hpp' '*.h' '*.inl' || true)
+          if [ -n "$out" ] && ! printf '%s' "$out" | grep -q '^no modified files to format$\|^clang-format did not modify any files$'; then
+            printf '%s\n' "$out"
+            echo "::error::changed lines are not clang-formatted (run git clang-format $base)"
+            exit 1
+          fi
+      - name: Configure (compile_commands.json)
+        run: cmake --preset headless
+      - name: clang-tidy (changed .cpp files)
+        # Advisory until the baseline is clean (docs/CONTRIBUTING.md); diagnostics show up in the log.
+        continue-on-error: true
+        run: |
+          base=$(git merge-base "origin/${{ github.base_ref }}" HEAD)
+          files=$(git diff --name-only --diff-filter=AM "$base" HEAD -- 'engine/*.cpp' 'apps/*.cpp' 'tests/*.cpp')
+          if [ -z "$files" ]; then echo "no changed .cpp files"; exit 0; fi
+          printf '%s\n' $files | xargs -r clang-tidy -p build/headless --quiet
 
   build:
     name: ${{ matrix.name }}
@@ -41,9 +95,19 @@ jobs:
         # -k 0: report every failing translation unit in one run instead of stopping at the first.
         run: cmake --build --preset ${{ matrix.preset }}-debug -- -k 0
       - name: Test (Debug)
-        run: ctest --preset ${{ matrix.preset }}-debug
+        run: ctest --preset ${{ matrix.preset }}-debug --output-junit "${{ github.workspace }}/junit-${{ matrix.name }}.xml"
         env:
           NOVA_REQUIRE_GPU: ${{ runner.os == 'Linux' && '1' || '' }}
+      - name: Test summary
+        if: always()
+        shell: bash
+        run: python tools/junit_summary.py "Tests (${{ matrix.name }})" "junit-${{ matrix.name }}.xml" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit-${{ matrix.name }}
+          path: junit-${{ matrix.name }}.xml
+          if-no-files-found: ignore
       - name: Build (Release)
         run: cmake --build --preset ${{ matrix.preset }}-release
 
@@ -68,3 +132,38 @@ jobs:
         run: ctest --test-dir build/san --output-on-failure
         env:
           UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+
+  coverage:
+    name: coverage
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: seanmiddleditch/gha-setup-ninja@v5
+      - name: Install gcovr
+        run: pipx install gcovr
+      - name: Configure
+        run: >
+          cmake -S . -B build/cov -G Ninja -DCMAKE_BUILD_TYPE=Debug -DNOVA_WITH_SDL3=OFF
+          -DCMAKE_CXX_FLAGS="--coverage -fprofile-update=atomic" -DCMAKE_C_FLAGS="--coverage"
+          -DCMAKE_EXE_LINKER_FLAGS="--coverage"
+      - name: Build
+        run: cmake --build build/cov
+      - name: Test
+        # Coverage reflects whatever ran; failing tests are reported by the build jobs.
+        continue-on-error: true
+        run: ctest --test-dir build/cov --output-junit "${{ github.workspace }}/junit-coverage.xml"
+      - name: Report
+        run: |
+          gcovr --root . --object-directory build/cov \
+            --filter 'engine/' --filter 'apps/' \
+            --exclude '.*/tests/.*' --exclude 'tests/.*' --exclude 'build/.*' \
+            --gcov-ignore-errors=no_working_dir_found --gcov-ignore-parse-errors=negative_hits.warn \
+            --cobertura coverage.xml --markdown coverage.md --print-summary
+          test -s coverage.xml
+          cat coverage.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: |
+            coverage.xml
+            coverage.md
