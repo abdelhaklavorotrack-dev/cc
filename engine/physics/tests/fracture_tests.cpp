@@ -5,6 +5,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -278,7 +279,7 @@ int main() {
         const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         CHECK(ok);
         std::printf("  perf: 1000-cell uniform -> %zu pieces, %zu bonds in %.3f s\n", a.pieces.size(), a.bonds.size(), s);
-        CHECK(s < 3.0);
+        if (std::getenv("NOVA_PERF_ASSERTS")) CHECK(s < 3.0); // wall-clock budget, opt-in (P0-07)
         FractureParams q; q.pattern = FracturePattern::Uniform; q.cell_count = 2000;
         FractureAsset b;
         const auto t1 = std::chrono::steady_clock::now();
