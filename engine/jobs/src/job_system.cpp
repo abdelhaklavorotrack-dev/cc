@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <condition_variable>
+#include <cstdlib>
 #include <deque>
 #include <mutex>
 #include <thread>
@@ -126,5 +127,31 @@ void JobSystem::parallel_for(u32 count, u32 batch_size, const std::function<void
 }
 
 u32 JobSystem::worker_count() const noexcept { return static_cast<u32>(impl_->workers.size()); }
+
+bool enabled() noexcept {
+    static const bool on = [] {
+        const char* v = std::getenv("NOVA_JOBS");
+        return !(v && v[0] == '0' && v[1] == '\0');
+    }();
+    return on;
+}
+
+JobSystem& global() {
+    static JobSystem pool([] {
+        const u32 hw = std::thread::hardware_concurrency();
+        return std::max<u32>(1u, hw > 2u ? hw - 2u : 1u);
+    }());
+    return pool;
+}
+
+void parallel_for(u32 count, u32 batch_size, const std::function<void(u32, u32)>& fn) {
+    if (count == 0) return;
+    batch_size = std::max<u32>(1u, batch_size);
+    if (!enabled() || count < 2u * batch_size) {
+        fn(0u, count);
+        return;
+    }
+    global().parallel_for(count, batch_size, fn);
+}
 
 } // namespace nova::jobs

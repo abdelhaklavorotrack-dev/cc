@@ -1,0 +1,28 @@
+#version 450
+// Semi-Lagrangian field advection. Push constant mode: 0 velocity + buoyancy,
+// 1 scalar/fuel/soot transport. Use linear-filtered 3D images in GENERAL layout.
+layout(local_size_x=8,local_size_y=8,local_size_z=8) in;
+layout(set=0,binding=0) uniform sampler3D uVelocityIn;
+layout(set=0,binding=1) uniform sampler3D uStateIn;
+layout(set=0,binding=4,rgba16f) writeonly uniform image3D uVelocityOut;
+layout(set=0,binding=5,rgba16f) writeonly uniform image3D uStateOut;
+layout(set=0,binding=9,std140) uniform SimParams { vec4 domainMin; vec4 domainSize; uvec4 dimsSourceCount; vec4 dtVorticityBuoyancyCooling; vec4 dissipation; } sim;
+layout(push_constant) uniform PassParams { uint mode; } pass;
+void main(){
+    ivec3 id=ivec3(gl_GlobalInvocationID.xyz), n=ivec3(sim.dimsSourceCount.xyz);
+    if(any(greaterThanEqual(id,n))) return;
+    vec3 uv=(vec3(id)+0.5)/vec3(n);
+    float dt=max(sim.dtVorticityBuoyancyCooling.x,1e-5);
+    vec3 vel=textureLod(uVelocityIn,uv,0.0).xyz;
+    vec3 back=clamp(uv-vel*dt/sim.domainSize.xyz,vec3(0.5)/vec3(n),vec3(1.0)-vec3(0.5)/vec3(n));
+    if(pass.mode==0u){
+        vec4 state=textureLod(uStateIn,back,0.0);
+        vec3 adv=textureLod(uVelocityIn,back,0.0).xyz;
+        adv.y+=(state.y*sim.dtVorticityBuoyancyCooling.z-state.x*0.08)*dt;
+        adv*=exp(-sim.dissipation.x*dt);
+        imageStore(uVelocityOut,id,vec4(adv,0.0));
+    }else{
+        vec4 state=textureLod(uStateIn,back,0.0);
+        imageStore(uStateOut,id,max(state,vec4(0.0)));
+    }
+}

@@ -1,0 +1,27 @@
+#version 450
+// Vorticity confinement restores small-scale curls lost by semi-Lagrangian advection.
+layout(local_size_x=8,local_size_y=8,local_size_z=8) in;
+layout(set=0,binding=0) uniform sampler3D uVelocityIn;
+layout(set=0,binding=4,rgba16f) writeonly uniform image3D uVelocityOut;
+layout(set=0,binding=9,std140) uniform SimParams { vec4 domainMin; vec4 domainSize; uvec4 dimsSourceCount; vec4 dtVorticityBuoyancyCooling; } sim;
+vec3 velAt(ivec3 p,ivec3 n){ p=clamp(p,ivec3(0),n-1); return texelFetch(uVelocityIn,p,0).xyz; }
+vec3 curlAt(ivec3 p,ivec3 n,vec3 h){
+    vec3 xp=velAt(p+ivec3(1,0,0),n),xm=velAt(p-ivec3(1,0,0),n);
+    vec3 yp=velAt(p+ivec3(0,1,0),n),ym=velAt(p-ivec3(0,1,0),n);
+    vec3 zp=velAt(p+ivec3(0,0,1),n),zm=velAt(p-ivec3(0,0,1),n);
+    return vec3((yp.z-ym.z)/(2.0*h.y)-(zp.y-zm.y)/(2.0*h.z),
+                (zp.x-zm.x)/(2.0*h.z)-(xp.z-xm.z)/(2.0*h.x),
+                (xp.y-xm.y)/(2.0*h.x)-(yp.x-ym.x)/(2.0*h.y));
+}
+void main(){
+    ivec3 id=ivec3(gl_GlobalInvocationID.xyz), n=ivec3(sim.dimsSourceCount.xyz);
+    if(any(greaterThanEqual(id,n))) return;
+    vec3 h=sim.domainSize.xyz/vec3(n), w=curlAt(id,n,h);
+    float m=length(w), xp=length(curlAt(id+ivec3(1,0,0),n,h)), xm=length(curlAt(id-ivec3(1,0,0),n,h));
+    float yp=length(curlAt(id+ivec3(0,1,0),n,h)), ym=length(curlAt(id-ivec3(0,1,0),n,h));
+    float zp=length(curlAt(id+ivec3(0,0,1),n,h)), zm=length(curlAt(id-ivec3(0,0,1),n,h));
+    vec3 grad=vec3((xp-xm)/(2.0*h.x),(yp-ym)/(2.0*h.y),(zp-zm)/(2.0*h.z));
+    vec3 force=cross(grad/(length(grad)+1e-5),w)*sim.dtVorticityBuoyancyCooling.y;
+    vec3 v=texelFetch(uVelocityIn,id,0).xyz+force*sim.dtVorticityBuoyancyCooling.x;
+    imageStore(uVelocityOut,id,vec4(v,0.0));
+}

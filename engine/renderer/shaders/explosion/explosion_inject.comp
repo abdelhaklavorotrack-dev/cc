@@ -1,0 +1,39 @@
+#version 450
+// NOVA-LuminaRT explosion field injection. Storage images are RGBA16F; velocity.rgb is
+// engine-units/second. State channels are density, normalized temperature, fuel, soot.
+layout(local_size_x=8, local_size_y=8, local_size_z=8) in;
+layout(set=0,binding=0) uniform sampler3D uVelocityIn;
+layout(set=0,binding=1) uniform sampler3D uStateIn;
+layout(set=0,binding=4,rgba16f) writeonly uniform image3D uVelocityOut;
+layout(set=0,binding=5,rgba16f) writeonly uniform image3D uStateOut;
+struct Source { vec4 centerRadius; vec4 impulseHeat; vec4 smokeFuelSoot; vec4 ageSeedMeta; };
+layout(set=0,binding=8,std430) readonly buffer SourceBuffer { Source sources[]; };
+layout(set=0,binding=9,std140) uniform SimParams {
+    vec4 domainMin; vec4 domainSize; uvec4 dimsSourceCount; vec4 dtVorticityBuoyancyCooling;
+} sim;
+void main() {
+    ivec3 id=ivec3(gl_GlobalInvocationID.xyz), n=ivec3(sim.dimsSourceCount.xyz);
+    if(any(greaterThanEqual(id,n))) return;
+    vec3 uv=(vec3(id)+0.5)/vec3(n);
+    vec3 world=sim.domainMin.xyz+uv*sim.domainSize.xyz;
+    vec4 vel=texelFetch(uVelocityIn,id,0), state=texelFetch(uStateIn,id,0);
+    for(uint i=0u;i<min(sim.dimsSourceCount.w,6u);++i) {
+        Source s=sources[i];
+        float radius=max(s.centerRadius.w,1e-4);
+        vec3 delta=world-s.centerRadius.xyz;
+        float r2=dot(delta,delta)/(radius*radius);
+        float core=exp(-r2*7.0), shell=exp(-pow((sqrt(max(r2,0.0))-0.42)*5.0,2.0));
+        float w=core+0.22*shell;
+        vec3 radial=delta*inversesqrt(max(dot(delta,delta),1e-8));
+        float buried=step(1.5,s.smokeFuelSoot.w);
+        vec3 blast=s.impulseHeat.xyz*(0.68*core+0.18*shell)+radial*(radius*0.8*shell);
+        blast.y+=radius*(0.35+0.45*buried)*shell;
+        vel.xyz+=blast;
+        state.x+=s.smokeFuelSoot.x*w;
+        state.y+=s.impulseHeat.w*(1.0-0.25*buried)*w;
+        state.z+=s.smokeFuelSoot.y*core;
+        state.w+=s.smokeFuelSoot.z*(0.35*core+0.65*shell);
+    }
+    imageStore(uVelocityOut,id,vec4(vel.xyz,0.0));
+    imageStore(uStateOut,id,clamp(state,vec4(0.0),vec4(24.0,8.0,8.0,8.0)));
+}

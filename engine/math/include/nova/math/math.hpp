@@ -15,6 +15,7 @@ namespace nova::math {
 
 inline constexpr f32 kPi = std::numbers::pi_v<f32>;
 [[nodiscard]] constexpr f32 radians(f32 degrees) noexcept { return degrees * kPi / 180.0f; }
+[[nodiscard]] constexpr f32 degrees(f32 radians) noexcept { return radians * (180.0f / kPi); }
 
 struct Vec2 {
     f32 x = 0, y = 0;
@@ -50,6 +51,7 @@ struct Vec4 {
 
 struct Mat4 {
     std::array<std::array<f32, 4>, 4> m{}; // m[column][row]
+    constexpr bool operator==(const Mat4&) const noexcept = default;
 
     [[nodiscard]] static constexpr Mat4 identity() noexcept {
         Mat4 r;

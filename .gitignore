@@ -1,9 +1,62 @@
-/build/
-/out/
-/.vs/
-/.vscode/
-/.idea/
-CMakeUserPresets.json
-compile_commands.json
-*.user
-/.hoplite/
+# Build outputs & caches
+build/
+.nova_cache/
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.exe
+*.dll
+
+# Logs, autosaves & generated caches
+*.log
+*.vgeo
+*.nfrac
+*.bin
+assets/Scenes/Autosave/
+build_guerrilla.bat
+
+# Legacy manual backups
+_backup_*/
+
+# IDE & OS
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Heavy binary assets (kept out of Git; back them up separately or move to Git LFS later)
+*.glb
+*.gltf
+*.fbx
+*.blend
+*.blend1
+*.hdr
+*.exr
+*.png
+*.jpg
+*.jpeg
+*.tga
+*.dds
+*.ktx2
+*.ntex
+*.wav
+*.ogg
+*.mp3
+*.mp4
+*.zip
+*.7z
+*.pdf
+*.bak
+*.pack
+*.nscene
+assets/Imported/_ashfall_parts/
+
+# Distribution builds & proprietary SDKs (DLSS SDK license does not allow redistribution)
+dist/
+third_party/dlss/
+
+# Claude build helper outputs
+_claude_build.log

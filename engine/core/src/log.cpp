@@ -101,10 +101,17 @@ void write(Level lvl, std::string_view channel, std::string_view message, std::s
         return;
     }
     const Record record{lvl, channel, message, location};
-    auto& reg = registry();
-    std::scoped_lock lock(reg.mutex);
-    for (const auto& entry : reg.sinks) {
-        entry.sink(record);
+    std::vector<Sink> snapshot;
+    {
+        auto& reg = registry();
+        std::scoped_lock lock(reg.mutex);
+        snapshot.reserve(reg.sinks.size());
+        for (const auto& entry : reg.sinks) {
+            snapshot.push_back(entry.sink);
+        }
+    }
+    for (const auto& sink : snapshot) {
+        sink(record);
     }
 }
 

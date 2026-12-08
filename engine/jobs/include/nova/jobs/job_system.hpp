@@ -51,4 +51,15 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
+// ---- Process-wide pool for per-frame engine work (render item 5) ----
+// Created on first use with hardware_concurrency() - 2 workers (at least 1): the main thread also runs jobs while
+// it waits, and Jolt keeps its own physics threads. NOVA_JOBS=0 turns it off (everything runs inline on the
+// calling thread) for A/B timing and for hunting races.
+[[nodiscard]] JobSystem& global();
+[[nodiscard]] bool enabled() noexcept;
+// Runs fn(begin, end) over [0, count) in batches of `batch_size` on the global pool, or inline in one call when the
+// pool is off or count < 2 * batch_size. Blocks until every batch is done. fn must be safe to run concurrently
+// on disjoint ranges.
+void parallel_for(u32 count, u32 batch_size, const std::function<void(u32 begin, u32 end)>& fn);
+
 } // namespace nova::jobs

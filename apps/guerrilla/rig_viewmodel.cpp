@@ -23,7 +23,8 @@ constexpr Vec3 kFrontSight{0.0f, 0.59f, -0.068f};
 constexpr Vec3 kMuzzle{0.0f, 0.726f, 0.002f};
 constexpr Vec3 kRifleUp{0.0f, 0.0f, -1.0f};
 // Eye relief when aiming, in rig units (the rig is ~1.46x real scale).
-constexpr float kAdsDistance = 0.34f;
+// 0.46 keeps the entire receiver & dust cover cleanly ahead of the camera near plane even under recoil.
+constexpr float kAdsDistance = 0.46f;
 // The authoring camera sits behind and above the Head_Cam bone (Camera node of the file), in
 // Head_Cam-local units.
 constexpr Vec3 kEyeOffset{0.0f, 0.0208f, -0.0792f};
@@ -87,6 +88,49 @@ std::unique_ptr<RigViewmodel> RigViewmodel::load(const std::filesystem::path& pa
     }
 
     vm->world_ = &world;
+    // Calibrate Sketchfab AK-74M / tactical arms PBR roughness & metallic channels:
+    // - `arms` authored MR drops to roughness=0.19 + metallic=0.07 -> wet tin-foil cloth; remap to matte tactical fabric/gloves!
+    // - `ak74m` relies on KHR_materials_specular (specularFactor=0.20) to damp low roughness=0.21 -> remap to realistic
+    //   matte polyamide handguard + satin parkerized gunmetal steel!
+    renderer::ModelData& md_mut = *vm->model_;
+    for (renderer::MaterialData& mat : md_mut.materials) {
+        const bool is_arms = (mat.name.find("arm") != std::string::npos || mat.name.find("Arm") != std::string::npos ||
+                              mat.name.find("glove") != std::string::npos || mat.name.find("hand") != std::string::npos);
+        const bool is_rifle = (mat.name.find("ak") != std::string::npos || mat.name.find("AK") != std::string::npos);
+        if (is_arms) {
+            mat.metallic_factor = 0.0f;
+            mat.roughness_factor = 1.0f;
+            if (mat.metallic_roughness_image >= 0 &&
+                static_cast<usize>(mat.metallic_roughness_image) < md_mut.images.size()) {
+                auto& rgba = md_mut.images[static_cast<usize>(mat.metallic_roughness_image)].rgba;
+                for (usize k = 0; k + 3 < rgba.size(); k += 4) {
+                    const f32 g = static_cast<f32>(rgba[k + 1]) / 255.0f;
+                    // Authentic matte tactical fabric & leather gloves: roughness in [0.74 .. 0.96], metallic = 0
+                    const f32 r_cal = std::clamp(0.74f + g * 0.22f, 0.74f, 0.96f);
+                    rgba[k + 1] = static_cast<u8>(r_cal * 255.0f + 0.5f);
+                    rgba[k + 2] = 0u;
+                }
+            }
+        } else if (is_rifle) {
+            mat.metallic_factor = std::min(mat.metallic_factor, 0.68f);
+            mat.roughness_factor = 1.0f;
+            if (mat.metallic_roughness_image >= 0 &&
+                static_cast<usize>(mat.metallic_roughness_image) < md_mut.images.size()) {
+                auto& rgba = md_mut.images[static_cast<usize>(mat.metallic_roughness_image)].rgba;
+                for (usize k = 0; k + 3 < rgba.size(); k += 4) {
+                    const f32 g = static_cast<f32>(rgba[k + 1]) / 255.0f;
+                    const f32 b = static_cast<f32>(rgba[k + 2]) / 255.0f;
+                    // Compensate for glTF KHR_materials_specular=0.20:
+                    // Steel parts (high B) -> satin parkerized gunmetal [0.40 .. 0.64];
+                    // Polymer handguard/grip (low B) -> matte glass-filled polyamide [0.64 .. 0.88]!
+                    const f32 r_metal = 0.38f + g * 0.34f;
+                    const f32 r_poly  = 0.62f + g * 0.28f;
+                    const f32 r_cal   = std::clamp(math::lerp(r_poly, r_metal, b), 0.38f, 0.92f);
+                    rgba[k + 1] = static_cast<u8>(r_cal * 255.0f + 0.5f);
+                }
+            }
+        }
+    }
     const std::vector<renderer::MaterialId> materials = world.upload_materials(md);
     for (usize i = 0; i < md.primitives.size(); ++i) {
         const renderer::ModelPrimitive& prim = md.primitives[i];
@@ -177,7 +221,7 @@ Mat4 RigViewmodel::sight_alignment(float ads) const {
     up = math::normalize(up - fwd * math::dot(up, fwd));
     const Vec3 right = math::cross(fwd, up);
     const Quat q = math::to_quat(transpose3(columns(right, up, -fwd)));
-    const Vec3 target{0.0f, -0.004f, -kAdsDistance};
+    const Vec3 target{0.0f, -0.010f, -kAdsDistance};
     return math::translate(math::lerp(rear, target, ads)) * math::to_mat4(math::slerp(Quat{}, q, ads)) *
            math::translate(-rear);
 }

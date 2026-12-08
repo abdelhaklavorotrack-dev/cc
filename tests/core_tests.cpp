@@ -1,8 +1,12 @@
 #include "nova/core/assert.hpp"
+#include "nova/core/fs_atomic.hpp"
 #include "nova/core/log.hpp"
 #include "nova/core/time.hpp"
 
 #include <doctest/doctest.h>
+
+#include <filesystem>
+#include <fstream>
 
 #include <stdexcept>
 #include <string>
@@ -81,4 +85,29 @@ TEST_CASE("time: Stopwatch is monotonic") {
     const double b = sw.elapsed_ms();
     CHECK(a >= 0.0);
     CHECK(b >= a);
+}
+
+TEST_CASE("fs_atomic: Unicode / Arabic scene paths save and overwrite atomically with backup") {
+    std::error_code ec;
+    const auto dir = std::filesystem::temp_directory_path(ec) / std::filesystem::path(u8"nova_test_مشهد_حفظ");
+    std::filesystem::remove_all(dir, ec);
+    const auto file = dir / std::filesystem::path(u8"مشهد_تجربة.nscene");
+
+    std::string err;
+    CHECK(core::write_file_atomic(file, "v1_payload", core::AtomicWriteOptions{.keep_backup = true}, &err));
+    CHECK(err.empty());
+    CHECK(std::filesystem::exists(file, ec));
+
+    CHECK(core::write_file_atomic(file, "v2_payload_updated", core::AtomicWriteOptions{.keep_backup = true}, &err));
+    CHECK(err.empty());
+
+    std::filesystem::path bak = file;
+    bak += L".bak";
+    CHECK(std::filesystem::exists(bak, ec));
+
+    std::ifstream in(file, std::ios::binary);
+    std::string got((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    CHECK(got == "v2_payload_updated");
+
+    std::filesystem::remove_all(dir, ec);
 }

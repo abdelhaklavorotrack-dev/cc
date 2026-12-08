@@ -14,6 +14,7 @@ public:
     WindowSize size() const noexcept override { return size_; }
     bool should_close() const noexcept override { return close_requested_; }
     void request_close() noexcept override { close_requested_ = true; }
+    void cancel_close_request() noexcept override { close_requested_ = false; }
     void set_title(const std::string& title) override { title_ = title; }
     Backend backend() const noexcept override { return Backend::Headless; }
     void* native_handle() const noexcept override { return nullptr; }

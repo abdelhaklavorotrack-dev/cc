@@ -30,8 +30,13 @@ struct MeshData {
 // Capped cylinder/cone along +Y from y=0 to y=height.
 [[nodiscard]] MeshData make_cylinder(u32 segments, f32 radius_bottom, f32 radius_top, f32 height);
 
-// Appends `src` transformed by `transform` (normals use the inverse transpose) with every vertex
-// colour set to `color`.
+// Recomputes per-vertex tangents from UVs (angle-weighted, Gram-Schmidt against the normal).
+// Convention matches glTF/MikkTSpace with v = 0 at the top: bitangent = cross(N, T) * w points
+// toward decreasing v. Vertices without usable UV derivatives get an arbitrary orthogonal tangent.
+void compute_tangents(MeshData& mesh);
+
+// Appends `src` transformed by `transform` (normals use the inverse transpose, tangents the linear
+// part; mirroring transforms flip winding and tangent handedness) with every vertex colour set to `color`.
 void append(MeshData& dst, const MeshData& src, const math::Mat4& transform, const math::Vec4& color);
 // Same, keeping the source vertex colours.
 void append(MeshData& dst, const MeshData& src, const math::Mat4& transform);

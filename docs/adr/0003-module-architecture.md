@@ -25,7 +25,7 @@ Rules:
    | 0 | core (types, log, assert, time) |
    | 1 | memory, jobs, platform, math |
    | 2 | rhi; ecs, assets, serialization *(planned)* |
-   | 3 | renderer; scene, render-graph, physics, animation, audio *(planned)* |
+   | 3 | renderer; scene, render-graph, physics, animation, audio |
    | 4 | runtime, editor *(planned)* |
 
 2. **Small public surfaces.** Prefer opaque types (pimpl) or interfaces at module boundaries so
