@@ -161,7 +161,10 @@ int main() {
                     moved, dynamic, dynamic ? travelled / static_cast<f64>(dynamic) : 0.0, min_y, sim_ms / 180.0);
         CHECK(finite);
         CHECK(moved >= dynamic / 2);
-        CHECK(min_y > -0.05f); // no tunnelling below the ground plane (convex radius tolerance)
+        // No tunnelling below the ground plane. min_y is measured on the render mesh, whose sharp corners stick out
+        // past the rounded convex-radius hull (<= 2 cm) and the 2 mm fracture gap; resting and impact contacts may
+        // also sink by Jolt's penetration slop (2 cm). A piece that tunnels ends up far below the 2 m thick ground.
+        CHECK(min_y > -0.1f);
     }
     JPH::UnregisterTypes();
     delete JPH::Factory::sInstance;
