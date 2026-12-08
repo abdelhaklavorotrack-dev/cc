@@ -85,7 +85,7 @@ bool LayoutStore::load(const std::filesystem::path& path) {
 }
 
 bool LayoutStore::save(const std::filesystem::path& path) const {
-    return core::write_file_atomic(path, serialize());
+    return core::write_file_atomic(path, serialize()).has_value();
 }
 
 void LayoutStore::set_f32(std::string_view key, f32 value) {

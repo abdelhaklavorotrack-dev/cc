@@ -23,7 +23,7 @@ Status: **done** · **in review** (open PR) · **in progress** · **planned** ·
 | P0-06 | `.clang-tidy`, format/tidy check on changed files, PR trigger | in review |
 | P0-07 | Wall-clock budgets opt-in (`NOVA_PERF_ASSERTS`), timing-assert check | in review |
 | P0-08 | Comment style guide, check on added lines | in review |
-| P0-09 | Unified error policy (`Result<T>` / `Error`, no exceptions across modules) | planned |
+| P0-09 | Unified error policy (`Result<T>` / `Error`, no exceptions across modules); core done, loaders next | in progress |
 | P0-10 | Coverage report (gcovr, Cobertura + summary) | in review |
 
 ## P1 — Architecture foundation

@@ -7,6 +7,7 @@
 //  - Thread-safe concurrent reads for Async World Streaming & GPU .ntex Cache loading
 // =====================================================================================
 
+#include "nova/core/result.hpp"
 #include "nova/core/types.hpp"
 
 #include <filesystem>
@@ -41,7 +42,10 @@ public:
     PakArchive() = default;
     ~PakArchive() = default;
 
-    [[nodiscard]] bool mount(const std::filesystem::path& pak_path, std::string* out_err = nullptr);
+    // NotFound when the file is missing; Parse/Version when the header or TOC is invalid.
+    [[nodiscard]] Result<void> mount(const std::filesystem::path& pak_path);
+    [[deprecated("use the Result-returning mount(path)")]] [[nodiscard]] bool mount(
+        const std::filesystem::path& pak_path, std::string* out_err);
     void unmount();
 
     [[nodiscard]] bool is_mounted() const noexcept;
@@ -51,7 +55,10 @@ public:
     [[nodiscard]] u64 total_packed_bytes() const noexcept { return total_packed_bytes_; }
 
     [[nodiscard]] bool exists(std::string_view rel_path) const;
-    [[nodiscard]] bool read_file(std::string_view rel_path, std::vector<u8>& out_bytes) const;
+    // NotFound for an unknown entry, InvalidArgument when nothing is mounted, Parse for corrupt data.
+    [[nodiscard]] Result<std::vector<u8>> read_file(std::string_view rel_path) const;
+    [[deprecated("use the Result-returning read_file(rel_path)")]] [[nodiscard]] bool read_file(
+        std::string_view rel_path, std::vector<u8>& out_bytes) const;
     [[nodiscard]] std::vector<std::string> list_paths() const;
 
 private:

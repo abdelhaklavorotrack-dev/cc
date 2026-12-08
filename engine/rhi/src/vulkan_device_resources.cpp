@@ -394,8 +394,8 @@ bool ntex_load_gacl(const std::filesystem::path& path, u32 width, u32 height, u3
     if (!fname.empty()) {
         if (try_disk(std::filesystem::path("assets") / "tex_cache_v1" / fname)) return true;
         if (nova::pak::global_pak().is_mounted()) {
-            std::vector<u8> pak_bytes;
-            if (nova::pak::global_pak().read_file("tex_cache_v1/" + fname, pak_bytes)) {
+            if (auto pak_read = nova::pak::global_pak().read_file("tex_cache_v1/" + fname)) {
+                const std::vector<u8>& pak_bytes = *pak_read;
                 if (ntex_decode_gacl_bytes(pak_bytes.data(), pak_bytes.size(), width, height, mip_levels, bc_mode,
                                            vk_format, expected_blocks, expected_bpb, out_planes, out_stride, out_disk_bytes)) {
                     return true;

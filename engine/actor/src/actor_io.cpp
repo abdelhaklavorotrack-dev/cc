@@ -912,7 +912,7 @@ bool deserialize_actor_json(std::string_view json, ActorAsset& out_asset, ActorL
 bool save_actor_file(const std::filesystem::path& path, const ActorAsset& asset) {
     const std::string data = serialize_actor_json(asset);
     // No .bak here: it would show up as clutter in the Content Browser next to every actor.
-    return core::write_file_atomic(path, data);
+    return core::write_file_atomic(path, data).has_value();
 }
 
 bool load_actor_file(const std::filesystem::path& path, ActorAsset& out_asset) {

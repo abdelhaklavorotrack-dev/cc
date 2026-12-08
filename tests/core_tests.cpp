@@ -2,6 +2,8 @@
 #include "nova/core/asset_paths.hpp"
 #include "nova/core/fs_atomic.hpp"
 #include "nova/core/log.hpp"
+#include "nova/core/pak_archive.hpp"
+#include "nova/core/result.hpp"
 #include "nova/core/time.hpp"
 
 #include <doctest/doctest.h>
@@ -94,13 +96,10 @@ TEST_CASE("fs_atomic: Unicode / Arabic scene paths save and overwrite atomically
     std::filesystem::remove_all(dir, ec);
     const auto file = dir / std::filesystem::path(u8"مشهد_تجربة.nscene");
 
-    std::string err;
-    CHECK(core::write_file_atomic(file, "v1_payload", core::AtomicWriteOptions{.keep_backup = true}, &err));
-    CHECK(err.empty());
+    CHECK(core::write_file_atomic(file, "v1_payload", core::AtomicWriteOptions{.keep_backup = true}).has_value());
     CHECK(std::filesystem::exists(file, ec));
 
-    CHECK(core::write_file_atomic(file, "v2_payload_updated", core::AtomicWriteOptions{.keep_backup = true}, &err));
-    CHECK(err.empty());
+    CHECK(core::write_file_atomic(file, "v2_payload_updated", core::AtomicWriteOptions{.keep_backup = true}).has_value());
 
     std::filesystem::path bak = file;
     bak += L".bak";
@@ -138,4 +137,67 @@ TEST_CASE("asset_paths: --assets-dir override is searched first and resolves rel
 TEST_CASE("asset_paths: diagnostics_dir is a writable directory") {
     std::error_code ec;
     CHECK(std::filesystem::is_directory(core::diagnostics_dir(), ec));
+}
+
+namespace {
+Result<int> parse_positive(int v) {
+    if (v <= 0) return fail(Errc::InvalidArgument, "must be positive", "v=" + std::to_string(v));
+    return v;
+}
+
+Result<void> check_both(int a, int b) {
+    NOVA_TRY(parse_positive(a));
+    NOVA_TRY(parse_positive(b));
+    return {};
+}
+} // namespace
+
+TEST_CASE("core: Result propagates error through NOVA_TRY") {
+    CHECK(check_both(1, 2).has_value());
+    const auto r = check_both(1, -3);
+    REQUIRE_FALSE(r.has_value());
+    CHECK(r.error().code == Errc::InvalidArgument);
+    CHECK(r.error().context == "v=-3");
+    CHECK(r.error().describe() == "must be positive (v=-3)");
+}
+
+TEST_CASE("core: pak mount of missing file yields Errc::NotFound with path in context") {
+    std::error_code ec;
+    const auto path = std::filesystem::temp_directory_path(ec) / "nova_test_definitely_missing.npak";
+    std::filesystem::remove(path, ec);
+    pak::PakArchive pak;
+    const auto r = pak.mount(path);
+    REQUIRE_FALSE(r.has_value());
+    CHECK(r.error().code == Errc::NotFound);
+    CHECK(r.error().context.find("nova_test_definitely_missing.npak") != std::string::npos);
+    CHECK_FALSE(pak.is_mounted());
+}
+
+TEST_CASE("core: pak mount of a non-archive yields Errc::Parse") {
+    std::error_code ec;
+    const auto path = std::filesystem::temp_directory_path(ec) / "nova_test_not_a_pak.npak";
+    { std::ofstream(path, std::ios::binary) << "this is not an npak archive, just text padding the header"; }
+    pak::PakArchive pak;
+    const auto r = pak.mount(path);
+    REQUIRE_FALSE(r.has_value());
+    CHECK(r.error().code == Errc::Parse);
+    std::filesystem::remove(path, ec);
+}
+
+TEST_CASE("core: write_file_atomic with an empty path yields Errc::InvalidArgument") {
+    const auto r = core::write_file_atomic(std::filesystem::path{}, "x");
+    REQUIRE_FALSE(r.has_value());
+    CHECK(r.error().code == Errc::InvalidArgument);
+}
+
+TEST_CASE("core: write_file_atomic into an unwritable location yields Errc::Io") {
+    std::error_code ec;
+    // A regular file used as a parent directory cannot hold the temp file on any platform.
+    const auto blocker = std::filesystem::temp_directory_path(ec) / "nova_test_blocker_file";
+    { std::ofstream(blocker) << "x"; }
+    const auto r = core::write_file_atomic(blocker / "child.txt", "payload");
+    REQUIRE_FALSE(r.has_value());
+    CHECK(r.error().code == Errc::Io);
+    CHECK(r.error().context.find("child.txt") != std::string::npos);
+    std::filesystem::remove(blocker, ec);
 }

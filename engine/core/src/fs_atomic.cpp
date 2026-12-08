@@ -24,13 +24,12 @@ namespace {
 }
 } // namespace
 
-bool write_file_atomic(const std::filesystem::path& path, std::span<const std::byte> bytes,
-                       const AtomicWriteOptions& opts, std::string* out_error) {
-    auto fail = [&](std::string msg) {
-        if (out_error) *out_error = std::move(msg);
-        return false;
-    };
-    if (path.empty()) return fail("empty path");
+Result<void> write_file_atomic(const std::filesystem::path& path, std::span<const std::byte> bytes,
+                               const AtomicWriteOptions& opts) {
+    const auto full_u8 = path.u8string();
+    const std::string ctx(reinterpret_cast<const char*>(full_u8.data()), full_u8.size());
+    auto fail = [&](std::string msg) { return nova::fail(Errc::Io, std::move(msg), ctx); };
+    if (path.empty()) return nova::fail(Errc::InvalidArgument, "empty path");
 
     std::error_code ec;
     if (opts.create_parent_dirs && path.has_parent_path()) {
@@ -87,7 +86,7 @@ bool write_file_atomic(const std::filesystem::path& path, std::span<const std::b
         return fail(msg);
     }
 #endif
-    return true;
+    return {};
 }
 
 } // namespace nova::core

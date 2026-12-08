@@ -18,7 +18,7 @@
           << "  \"name\": \"" << escaped_name << "\",\n"
           << "  \"startup_scene\": \"" << project_startup_scene_ << "\"\n"
           << "}\n";
-        return core::write_file_atomic(current_project_manifest, f.str());
+        return core::write_file_atomic(current_project_manifest, f.str()).has_value();
     }
 
     bool create_project(const std::filesystem::path& manifest, bool village_template,

@@ -41,7 +41,7 @@ public:
     }
 
     bool save_gamepad_mapping() {
-        return core::write_file_atomic(kGamepadMapFile, platform::pad_mapping_to_text(gamepad_map_));
+        return core::write_file_atomic(kGamepadMapFile, platform::pad_mapping_to_text(gamepad_map_)).has_value();
     }
 
     bool raw_screenshot_req = false;

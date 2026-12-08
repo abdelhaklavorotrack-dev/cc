@@ -232,11 +232,10 @@
                     toast("Unmounted assets.npak");
                 } else {
                     const auto pak_p = asset_vfs_.root().parent_path() / "assets.npak";
-                    std::string err;
-                    if (nova::pak::global_pak().mount(pak_p, &err)) {
+                    if (auto r = nova::pak::global_pak().mount(pak_p)) {
                         toast(std::format("Mounted assets.npak ({} assets)", nova::pak::global_pak().entry_count()));
                     } else {
-                        toast(err);
+                        toast(r.error().describe());
                     }
                 }
             }

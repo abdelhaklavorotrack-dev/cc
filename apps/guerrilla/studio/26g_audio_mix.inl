@@ -378,7 +378,7 @@ private:
         const std::filesystem::path p = audio_settings_path();
         std::error_code ec;
         std::filesystem::create_directories(p.parent_path(), ec);
-        return nova::core::write_file_atomic(p, s);
+        return nova::core::write_file_atomic(p, s).has_value();
     }
     void load_audio_settings() {
         std::ifstream f(audio_settings_path(), std::ios::binary);
