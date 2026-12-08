@@ -1152,8 +1152,9 @@ PolyEditResult PolyMesh::loop_cut(PolyEdge edge, f32 slide, u32 cuts) {
         auto it = oriented.find(ek);
         const u32 va = (it != oriented.end()) ? it->second.first : re.a;
         const u32 vb = (it != oriented.end()) ? it->second.second : re.b;
-        const Vec3& pa = vertices[va];
-        const Vec3& pb = vertices[vb];
+        // Copies: push_back below may reallocate `vertices`.
+        const Vec3 pa = vertices[va];
+        const Vec3 pb = vertices[vb];
         std::vector<u32> chain;
         chain.reserve(cuts + 2);
         chain.push_back(va);
