@@ -562,6 +562,7 @@ WorldRenderer::WorldRenderer(rhi::Device& device, u32 shadow_map_size, bool asyn
                       {24, BT::SampledTexture, rhi::Filter::Material},
                       {25, BT::SampledTexture, rhi::Filter::Linear},
                       {27, BT::SampledTexture, rhi::Filter::Linear},
+                      {28, BT::SampledTexture, rhi::Filter::Linear},
                       {29, BT::SampledTexture, rhi::Filter::Linear}};
     append_water_bindings(comp_raster_b);
     queue_fullscreen(composite_pipeline_, kCompositeFS, comp_raster_b, kHdrFormat);
