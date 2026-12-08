@@ -30,11 +30,23 @@ JPH::Ref<JPH::ShapeSettings> make_piece_box_fallback(const FracturePiece& piece)
 // Hull for one piece. The convex radius is capped at 10% of the piece's thinnest extent so small
 // shards keep sharp, correct silhouettes instead of being rounded into pebbles.
 JPH::Ref<JPH::ShapeSettings> make_hull(const FracturePiece& piece, f32 max_radius) {
-    JPH::Array<JPH::Vec3> points;
-    points.reserve(piece.vertices.size());
-    for (const math::Vec3& v : piece.vertices) points.push_back(to_jph(v));
+    // Freshly split neighbours share faces exactly; with slanted Voronoi faces the contact solver treats the
+    // wall as a jammed assembly and debris stays wedged in place. A small inset (collision only; rendering and
+    // mass properties use the real piece) lets debris separate.
+    constexpr f32 kFractureGap = 0.002f;
+    math::Vec3 centroid{0.0f, 0.0f, 0.0f};
+    for (const math::Vec3& v : piece.vertices) centroid = centroid + v;
+    if (!piece.vertices.empty()) centroid = centroid * (1.0f / static_cast<f32>(piece.vertices.size()));
     const math::Vec3 ext = piece.bounds_max - piece.bounds_min;
     const f32 thinnest = std::min({ext.x, ext.y, ext.z});
+    const f32 gap = std::min(kFractureGap, 0.1f * thinnest);
+    JPH::Array<JPH::Vec3> points;
+    points.reserve(piece.vertices.size());
+    for (const math::Vec3& v : piece.vertices) {
+        const math::Vec3 d = v - centroid;
+        const f32 len = math::length(d);
+        points.push_back(to_jph(len > gap ? v - d * (gap / len) : v));
+    }
     const f32 radius = std::clamp(0.1f * thinnest, 0.0f, max_radius);
     JPH::Ref<JPH::ShapeSettings> hull = new JPH::ConvexHullShapeSettings(points, radius);
     if (hull->Create().HasError()) {
