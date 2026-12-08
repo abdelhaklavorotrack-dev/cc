@@ -8,11 +8,16 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstdio>
 #include <cstdlib>
 #include <deque>
 #include <mutex>
 #include <thread>
 #include <vector>
+
+#if defined(__linux__)
+#include <pthread.h>
+#endif
 
 namespace nova::jobs {
 
@@ -66,6 +71,15 @@ struct ThreadContext {
     u32 round = 0;
 };
 thread_local ThreadContext tls{};
+
+// "nova-job-N": shows up in debuggers and profilers, and lets tests count the compute threads.
+void name_worker_thread([[maybe_unused]] u32 index) {
+#if defined(__linux__)
+    char name[16]; // Linux limit, including the terminator
+    std::snprintf(name, sizeof(name), "nova-job-%u", index);
+    pthread_setname_np(pthread_self(), name);
+#endif
+}
 
 } // namespace
 
@@ -172,6 +186,7 @@ struct JobSystem::Impl {
     }
 
     void worker_loop(u32 index) {
+        name_worker_thread(index);
         tls = ThreadContext{this, index, index};
         for (;;) {
             if (TaskNode* t = find_task()) {
@@ -299,7 +314,7 @@ bool enabled() noexcept {
 JobSystem& global() {
     static JobSystem pool([] {
         const u32 hw = std::thread::hardware_concurrency();
-        return std::max<u32>(1u, hw > 2u ? hw - 2u : 1u);
+        return std::max<u32>(1u, hw > 1u ? hw - 1u : 1u);
     }());
     return pool;
 }

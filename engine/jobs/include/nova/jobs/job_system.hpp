@@ -143,8 +143,8 @@ auto JobSystem::async(F&& fn, Priority priority) -> Future<std::invoke_result_t<
 }
 
 // ---- Process-wide pool for per-frame engine work (render item 5) ----
-// Created on first use with hardware_concurrency() - 2 workers (at least 1): the main thread also runs jobs while
-// it waits, and Jolt keeps its own physics threads. NOVA_JOBS=0 turns it off (everything runs inline on the
+// Created on first use with hardware_concurrency() - 1 workers (at least 1); the main thread runs jobs while it
+// waits. Jolt runs on this pool too (P1-05, nova::physics::JoltJobSystem). NOVA_JOBS=0 turns it off (inline on the
 // calling thread) for A/B timing and for hunting races.
 [[nodiscard]] JobSystem& global();
 [[nodiscard]] bool enabled() noexcept;

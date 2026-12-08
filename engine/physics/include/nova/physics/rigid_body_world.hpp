@@ -269,6 +269,9 @@ struct PhysicsWorldConfig {
     u32 max_body_pairs = 16384;
     u32 max_contact_constraints = 8192;
     usize temp_allocator_bytes = 32u * 1024u * 1024u;
+    // Run Jolt's jobs on the stepping thread instead of the shared nova::jobs pool (NOVA_PHYSICS_THREADS=1
+    // forces this too). Same input gives the same result either way; this exists to prove it and to debug.
+    bool single_threaded = false;
 };
 
 struct PhysicsStats {

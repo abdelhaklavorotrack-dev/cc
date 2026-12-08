@@ -7,13 +7,13 @@
 #include "nova/physics/active_ragdoll.hpp"
 #include "nova/physics/jolt_buoyancy.hpp"
 #include "nova/physics/jolt_fracture_backend.hpp"
+#include "nova/physics/jolt_job_system.hpp"
 
 #include "nova/core/log.hpp"
 
 #include <Jolt/Jolt.h>
 #include <Jolt/RegisterTypes.h>
 #include <Jolt/Core/Factory.h>
-#include <Jolt/Core/JobSystemThreadPool.h>
 #include <Jolt/Core/TempAllocator.h>
 #include <Jolt/Physics/Body/BodyActivationListener.h>
 #include <Jolt/Physics/Character/CharacterVirtual.h>
@@ -322,17 +322,14 @@ JPH::ShapeRefC build_jolt_shape(const CollisionShape& s, ShapeCache& cache) {
 // JoltBackend Pimpl (holds Jolt PhysicsSystem, JobSystem, ContactListener, Maps)
 // ============================================================================
 struct PhysicsWorld::JoltBackend final : public JPH::ContactListener {
-    // MUST be first member so JPH::RegisterDefaultAllocator() runs before TempAllocatorImpl / JobSystemThreadPool!
+    // MUST be first member so JPH::RegisterDefaultAllocator() runs before TempAllocatorImpl / JoltJobSystem!
     struct InitGuard {
         InitGuard() { ensure_jolt_initialized(); }
     } init_guard_;
 
     JPH::TempAllocatorImplWithMallocFallback temp_alloc;
     const JPH::uint max_bodies; // fixed at Init(); Jolt cannot resize an initialized world
-    JPH::JobSystemThreadPool job_system{
-        JPH::cMaxPhysicsJobs,
-        JPH::cMaxPhysicsBarriers,
-        std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 1)};
+    JoltJobSystem job_system;
     BPLayerInterfaceImpl bp_layer_interface{};
     ObjectVsBroadPhaseLayerFilterImpl obj_vs_bp_filter{};
     ObjectLayerPairFilterImpl obj_vs_obj_filter{};
@@ -370,7 +367,8 @@ struct PhysicsWorld::JoltBackend final : public JPH::ContactListener {
     explicit JoltBackend(const PhysicsWorldConfig& cfg)
         : temp_alloc(static_cast<JPH::uint>(
               std::clamp<usize>(cfg.temp_allocator_bytes, usize{1} << 20, usize{512} << 20))),
-          max_bodies(std::max(cfg.max_bodies, 1u)) {
+          max_bodies(std::max(cfg.max_bodies, 1u)),
+          job_system(cfg.single_threaded ? nullptr : default_physics_pool()) {
         ensure_jolt_initialized();
         constexpr JPH::uint kNumBodyMutexes = 0; // auto
         system.Init(max_bodies,
