@@ -361,8 +361,10 @@ std::unique_ptr<WorldRenderer::RtState> WorldRenderer::build_rt_state_pipelines(
     queue_fs(rt->gi_trace, kRtGiFS, {frame_binding, {6, BT::SampledTexture, F::Linear}, prev_hist_b, depth_b,
                                      prev_depth_b, normal_b, tlas_b, inst_b, lights_b, clusters_b, ies_b,
                                      {24, BT::SampledTexture, F::Material}, {25, BT::SampledTexture, F::Linear},
-                                     {27, BT::SampledTexture, F::Linear}, wrc_b, motion_b});
-    queue_fs(rt->megalights, kRtMegaLightsFS, {frame_binding, depth_b, normal_b, tlas_b, lights_b, clusters_b, ies_b});
+                                     {27, BT::SampledTexture, F::Linear}, {28, BT::SampledTexture, F::Linear}, wrc_b,
+                                     motion_b});
+    queue_fs(rt->megalights, kRtMegaLightsFS,
+             {frame_binding, depth_b, normal_b, tlas_b, inst_b, lights_b, clusters_b, ies_b});
     // Path-Tracing PSOs (pathtrace, pt_restir, pt_direct, pt_gi, pt_temporal*, pt_denoise*, pt_composite)
     // are compiled lazily on first Path Tracing toggle in ensure_pt_pipelines() -> saves ~38s on cold RT startup!
     const std::vector<rhi::BindingDesc> temporal = {frame_binding,
@@ -401,6 +403,7 @@ std::unique_ptr<WorldRenderer::RtState> WorldRenderer::build_rt_state_pipelines(
                                               {24, BT::SampledTexture, F::Material},
                                               {25, BT::SampledTexture, F::Linear},
                                               {27, BT::SampledTexture, F::Linear},
+                                              {28, BT::SampledTexture, F::Linear},
                                               {31, BT::SampledTexture, F::Linear},
                                               wrc_b});
     queue_fs(rt->temporal_refl, kRtTemporalReflFS, {frame_binding,
@@ -429,6 +432,7 @@ std::unique_ptr<WorldRenderer::RtState> WorldRenderer::build_rt_state_pipelines(
                                                          {24, BT::SampledTexture, F::Material},
                                                          {25, BT::SampledTexture, F::Linear},
                                                          {27, BT::SampledTexture, F::Linear},
+                                                         {28, BT::SampledTexture, F::Linear},
                                                          {29, BT::SampledTexture, F::Linear},
                                                          {31, BT::SampledTexture, F::Linear},
                                                          wrc_b,
