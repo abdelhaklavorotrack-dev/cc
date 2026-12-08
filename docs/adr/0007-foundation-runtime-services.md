@@ -23,11 +23,13 @@ must be simple and correct first, and measurable so they can be optimized with e
   with one worker.
 
 ## Known limitations (deliberate, revisit with profiling data)
-- The job system uses one mutex-protected queue. Replace with per-worker work-stealing deques when Tracy
-  shows contention in real workloads.
-- Jobs are `std::function` (may heap-allocate for large captures). Move to a fixed-size job type if
-  allocation shows up in profiles.
-- No global allocation tracking yet; to be added together with Tracy memory zones.
+- ~~The job system uses one mutex-protected queue.~~ Done in P1-04 (2026-12-08): per-worker Chase-Lev
+  work-stealing deques for each of three priorities, `JobHandle` dependencies, `async`/`Future`, and
+  binary-splitting `parallel_for`.
+- ~~Jobs are `std::function`.~~ Done in P1-04: `Job` is `InlineFunction<void(), 64>`, and larger captures fall back
+  to the heap.
+- Global allocation tracking: per-tag counters exist since P1-06 (`nova/memory/tags.hpp`). A global
+  `operator new` hook is still out of scope for 1.0.
 
 ## Consequences
 - Foundation code is covered by unit tests and runs clean under ThreadSanitizer and
