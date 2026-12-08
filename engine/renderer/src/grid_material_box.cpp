@@ -83,7 +83,7 @@ using math::Vec4;
     f32 norm = 0.0f;
     f32 freq = base_freq;
     for (int o = 0; o < octaves; ++o) {
-        sum += amp * vnoise(uv, {freq, freq}, {seed.x + o * 17.3f, seed.y + o * 31.7f});
+        sum += amp * vnoise(uv, {freq, freq}, {seed.x + static_cast<f32>(o) * 17.3f, seed.y + static_cast<f32>(o) * 31.7f});
         norm += amp;
         freq *= 2.0f;
         amp *= 0.5f;

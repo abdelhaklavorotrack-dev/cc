@@ -112,16 +112,16 @@ TEST_CASE("rig: gap-aware limb-cluster auto-fit aligns relaxed arms-down robot a
         // Central torso & head (ly >= 0.48) or legs (ly < 0.48)
         if (ly >= 0.48f) {
             const nova::f32 tw = (ly > 0.85f) ? 0.06f * H : 0.105f * H;
-            for (int k = -4; k <= 4; ++k) verts.push_back({tw * (k / 4.0f), y, 0.0f});
+            for (int k = -4; k <= 4; ++k) verts.push_back({tw * (static_cast<float>(k) / 4.0f), y, 0.0f});
         } else {
             for (nova::f32 sx : {-1.0f, 1.0f}) {
-                for (int k = -2; k <= 2; ++k) verts.push_back({sx * (0.095f * H + k * 0.01f * H), y, 0.0f});
+                for (int k = -2; k <= 2; ++k) verts.push_back({sx * (0.095f * H + static_cast<float>(k) * 0.01f * H), y, 0.0f});
             }
         }
         // Hanging relaxed left & right arms from fingertips (0.42*H) up to deltoid (0.83*H) at |x| ~ 0.205*H!
         if (ly >= 0.42f && ly <= 0.83f) {
             for (nova::f32 sx : {-1.0f, 1.0f}) {
-                for (int k = -2; k <= 2; ++k) verts.push_back({sx * (0.205f * H + k * 0.008f * H), y, 0.0f});
+                for (int k = -2; k <= 2; ++k) verts.push_back({sx * (0.205f * H + static_cast<float>(k) * 0.008f * H), y, 0.0f});
             }
         }
     }

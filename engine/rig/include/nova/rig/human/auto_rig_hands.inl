@@ -161,7 +161,7 @@
         }
         // keep finger-like tracks
         struct Fg { std::vector<Vec3> line; Vec3 base, tip; f32 len, base_ta; };
-        std::vector<Fg> fingers;
+        std::vector<Fg> finger_tracks;
         for (const auto& t : tracks) {
             if (t.pts.size() < 4u) continue;
             f32 len = 0.0f;
@@ -174,17 +174,17 @@
             f.tip = t.pts.front() + dtip * (0.2f * fw);
             f.base = t.pts.back();
             f.base_ta = nova::math::dot(f.base - wrist, along);
-            fingers.push_back(std::move(f));
+            finger_tracks.push_back(std::move(f));
         }
-        if (fingers.size() < 5u) return false;
+        if (finger_tracks.size() < 5u) return false;
         // thumb = the track that joins the palm closest to the wrist; then the 4 longest tracks that are not a
         // duplicate of an already chosen finger (double shells / armour plates give a second parallel track)
         {
             usize th = 0;
-            for (usize i = 1; i < fingers.size(); ++i) if (fingers[i].base_ta < fingers[th].base_ta) th = i;
-            std::vector<usize> ord(fingers.size());
+            for (usize i = 1; i < finger_tracks.size(); ++i) if (finger_tracks[i].base_ta < finger_tracks[th].base_ta) th = i;
+            std::vector<usize> ord(finger_tracks.size());
             std::iota(ord.begin(), ord.end(), usize{0});
-            std::sort(ord.begin(), ord.end(), [&](usize a, usize b) { return fingers[a].len > fingers[b].len; });
+            std::sort(ord.begin(), ord.end(), [&](usize a, usize b) { return finger_tracks[a].len > finger_tracks[b].len; });
             auto same_finger = [&](const Fg& p, const Fg& q) {
                 f32 sum = 0.0f; u32 n = 0;
                 for (const Vec3& a : p.line) {
@@ -199,41 +199,41 @@
                 return n >= 2u && sum / static_cast<f32>(n) < 0.6f * fw;
             };
             std::vector<Fg> pick;
-            pick.push_back(fingers[th]);
+            pick.push_back(finger_tracks[th]);
             for (usize i : ord) {
                 if (i == th || pick.size() >= 5u) continue;
                 bool dup = false;
-                for (const Fg& c : pick) dup = dup || same_finger(fingers[i], c);
-                if (!dup) pick.push_back(fingers[i]);
+                for (const Fg& c : pick) dup = dup || same_finger(finger_tracks[i], c);
+                if (!dup) pick.push_back(finger_tracks[i]);
             }
             if (pick.size() < 5u) return false;
-            fingers.swap(pick);
+            finger_tracks.swap(pick);
         }
 
         // 4. Labels: thumb joins the palm closest to the wrist; the others across the hand from the thumb
         const int thumb = 0;   // chosen above
         std::vector<int> others;
         Vec3 mean_tip{0, 0, 0}, mean_base{0, 0, 0};
-        for (int i = 0; i < 5; ++i) if (i != thumb) { others.push_back(i); mean_tip = mean_tip + fingers[static_cast<usize>(i)].tip; mean_base = mean_base + fingers[static_cast<usize>(i)].base; }
+        for (int i = 0; i < 5; ++i) if (i != thumb) { others.push_back(i); mean_tip = mean_tip + finger_tracks[static_cast<usize>(i)].tip; mean_base = mean_base + finger_tracks[static_cast<usize>(i)].base; }
         mean_tip = mean_tip * 0.25f; mean_base = mean_base * 0.25f;
         auto proj_perp = [&](const Vec3& v) { return v - along * nova::math::dot(v, along); };
         Vec3 lateral{0, 0, 0};
         {
-            Vec3 ax = proj_perp(fingers[static_cast<usize>(others[0])].base - mean_base);
+            Vec3 ax = proj_perp(finger_tracks[static_cast<usize>(others[0])].base - mean_base);
             if (nova::math::length(ax) < 1e-6f) ax = proj_perp(Vec3{0, 0, 1});
             for (int it = 0; it < 16; ++it) {
                 Vec3 acc{0, 0, 0};
-                for (int i : others) { const Vec3 q = proj_perp(fingers[static_cast<usize>(i)].tip - mean_tip); acc = acc + q * nova::math::dot(q, ax); }
+                for (int i : others) { const Vec3 q = proj_perp(finger_tracks[static_cast<usize>(i)].tip - mean_tip); acc = acc + q * nova::math::dot(q, ax); }
                 const f32 l = nova::math::length(acc);
                 if (l < 1e-12f) break;
                 ax = acc * (1.0f / l);
             }
             lateral = nova::math::normalize(proj_perp(ax));
-            if (nova::math::dot(fingers[static_cast<usize>(thumb)].base - mean_base, lateral) < 0.0f) lateral = lateral * -1.0f;
+            if (nova::math::dot(finger_tracks[static_cast<usize>(thumb)].base - mean_base, lateral) < 0.0f) lateral = lateral * -1.0f;
         }
         Vec3 palm_in = nova::math::normalize(nova::math::cross(along, lateral));
         {
-            const Vec3 S = proj_perp(fingers[static_cast<usize>(thumb)].tip - mean_tip);
+            const Vec3 S = proj_perp(finger_tracks[static_cast<usize>(thumb)].tip - mean_tip);
             const f32 sd = nova::math::dot(palm_in, S - lateral * nova::math::dot(S, lateral));
             if (std::abs(sd) > 0.002f * H) { if (sd < 0.0f) palm_in = palm_in * -1.0f; }
             else {
@@ -243,10 +243,10 @@
             }
         }
         lateral = nova::math::normalize(nova::math::cross(palm_in, along));
-        if (nova::math::dot(fingers[static_cast<usize>(thumb)].base - mean_base, lateral) < 0.0f) lateral = lateral * -1.0f;
+        if (nova::math::dot(finger_tracks[static_cast<usize>(thumb)].base - mean_base, lateral) < 0.0f) lateral = lateral * -1.0f;
         palm_in = nova::math::normalize(palm_in - along * nova::math::dot(palm_in, along) - lateral * nova::math::dot(palm_in, lateral));
         std::sort(others.begin(), others.end(), [&](int a, int b) {
-            return nova::math::dot(fingers[static_cast<usize>(a)].tip - wrist, lateral) > nova::math::dot(fingers[static_cast<usize>(b)].tip - wrist, lateral);
+            return nova::math::dot(finger_tracks[static_cast<usize>(a)].tip - wrist, lateral) > nova::math::dot(finger_tracks[static_cast<usize>(b)].tip - wrist, lateral);
         });
 
         out_prof = {};
@@ -257,7 +257,7 @@
         out_prof.palm_in_axis = palm_in;
         const std::array<int, 5> order{thumb, others[0], others[1], others[2], others[3]};
         for (u32 slot = 0; slot < 5u; ++slot) {
-            const Fg& f = fingers[static_cast<usize>(order[slot])];
+            const Fg& f = finger_tracks[static_cast<usize>(order[slot])];
             const bool is_thumb = slot == 0u;
             // centre line from the knuckle to the tip: the track (tip -> where it meets the palm), extended into
             // the palm to the knuckle (MCP sits ~a third of the proximal phalanx behind the finger web)
@@ -301,7 +301,7 @@
             fdat.dir_local = (d10l > 1e-5f) ? d10 * (1.0f / d10l) : Vec3{1.0f, 0.0f, 0.0f};
             fdat.length_m = L;
         }
-        out_prof.hand_len = std::max(nova::math::dot(fingers[static_cast<usize>(others[1])].tip - wrist, along), 0.02f * H);
+        out_prof.hand_len = std::max(nova::math::dot(finger_tracks[static_cast<usize>(others[1])].tip - wrist, along), 0.02f * H);
         return true;
     }
 

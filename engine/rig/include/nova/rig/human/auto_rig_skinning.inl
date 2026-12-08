@@ -285,7 +285,7 @@
                         if (X < 0 || Y < 0 || Z < 0 || X >= nx || Y >= ny || Z >= nz) continue;
                         const usize i = vid(X, Y, Z);
                         if (g[i] == kOut) continue;
-                        const Vec3 c{o.x + (X + 0.5f) * s, o.y + (Y + 0.5f) * s, o.z + (Z + 0.5f) * s};
+                        const Vec3 c{o.x + (static_cast<f32>(X) + 0.5f) * s, o.y + (static_cast<f32>(Y) + 0.5f) * s, o.z + (static_cast<f32>(Z) + 0.5f) * s};
                         const f32 d0 = nova::math::length(c - p);
                         if (d0 < dist[i]) { dist[i] = d0; pq.push({d0, static_cast<u32>(i)}); }
                         any = true;
@@ -405,17 +405,17 @@
                     const u8 pel = static_cast<u8>(BoneId::Pelvis);
                     f32 moved = 0.0f;
                     int pel_k = -1;
-                    for (int k = 0; k < 4; ++k) {
-                        const BoneId id = static_cast<BoneId>(sw.joints[k]);
-                        if ((id == BoneId::ThighL || id == BoneId::ThighR) && sw.weights[k] > 0.0f) {
-                            const f32 dw = sw.weights[k] * f; sw.weights[k] -= dw; moved += dw;
+                    for (int slot = 0; slot < 4; ++slot) {
+                        const BoneId id = static_cast<BoneId>(sw.joints[slot]);
+                        if ((id == BoneId::ThighL || id == BoneId::ThighR) && sw.weights[slot] > 0.0f) {
+                            const f32 dw = sw.weights[slot] * f; sw.weights[slot] -= dw; moved += dw;
                         }
-                        if (sw.joints[k] == pel && sw.weights[k] > 0.0f) pel_k = k;
+                        if (sw.joints[slot] == pel && sw.weights[slot] > 0.0f) pel_k = slot;
                     }
                     if (moved > 0.0f) {
                         if (pel_k < 0) {   // take the weakest slot
                             pel_k = 0;
-                            for (int k = 1; k < 4; ++k) if (sw.weights[k] < sw.weights[pel_k]) pel_k = k;
+                            for (int slot = 1; slot < 4; ++slot) if (sw.weights[slot] < sw.weights[pel_k]) pel_k = slot;
                             moved += sw.weights[pel_k];   // keep the sum: the evicted weight goes to the pelvis too
                             sw.joints[pel_k] = pel; sw.weights[pel_k] = 0.0f;
                         }

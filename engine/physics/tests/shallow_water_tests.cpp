@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <functional>
 #include <numbers>
@@ -39,7 +40,7 @@ static f64 max_speed(const ShallowWaterSim& s) {
     const f64 u = s.momentum_x()[r] / s.depth()[r], v = s.momentum_z()[r] / s.depth()[r]; m = std::max(m, std::sqrt(u*u + v*v)); }
   return m;
 }
-static f64 excess_energy_base(const ShallowWaterSim& s) { return s.total_energy(); }
+[[maybe_unused]] static f64 excess_energy_base(const ShallowWaterSim& s) { return s.total_energy(); }
 
 // ---- 1. lake at rest -------------------------------------------------------------------------
 static void test_lake_at_rest() {
@@ -228,7 +229,6 @@ static void test_friction_energy() {
     const f64 E0 = s.total_energy() - E0r; run(s, 2.0, 1.0f / 60.0f); const f64 E1 = s.total_energy() - E0r;
     std::printf("[8b] energy (walls, manning 0, small waves): excess E0=%.5f E(2 s)=%.5f change=%.3f%%\n", E0, E1, 100 * (E1 - E0) / E0);
     CHECK(std::abs(E1 - E0) < 0.01 * E0); }
-  (void)excess_energy_base;
 }
 
 // ---- 9. recenter -----------------------------------------------------------------------------
@@ -280,8 +280,8 @@ static void test_performance() {
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count(); best = std::min(best, ms); sum += ms; }
   std::printf("[perf] 256x256, 1/60 s step: mean %.2f ms, best %.2f ms, substeps=%u, max speed=%.2f m/s\n", sum / N, best, s.stats().substeps, s.stats().max_wave_speed);
   CHECK(all_finite_nonneg(s));
-#if !defined(__SANITIZE_ADDRESS__) && !defined(__SANITIZE_UNDEFINED__)
-  CHECK(sum / N < 15.0); // timing is only meaningful without sanitizer instrumentation
+#if !defined(__SANITIZE_ADDRESS__) && !defined(__SANITIZE_UNDEFINED__) && !defined(__SANITIZE_THREAD__)
+  if (std::getenv("NOVA_PERF_ASSERTS")) CHECK(sum / N < 15.0); // wall-clock budget, opt-in
 #endif
 }
 

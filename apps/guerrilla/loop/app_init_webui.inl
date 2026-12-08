@@ -911,9 +911,9 @@
             web_ui.set_visible(false);
             studio.game_respawn_at_checkpoint();
         });
-        web_ui_bindings.bind_cmd("load_level", [&](std::string_view level) {
+        web_ui_bindings.bind_cmd("load_level", [&](std::string_view level_name) {
             web_ui.set_visible(false);
-            studio.game_request_level(level);
+            studio.game_request_level(level_name);
         });
         // Phase I.1 music & mixer: data-nova-cmd="music:Music/theme.ogg" (empty = the level's music), "stop_music",
         // "volume:music:0.5", "mute:sfx", "unmute:sfx"; sliders data-nova-bind="audio.master" / "audio.music" ...

@@ -47,17 +47,17 @@ std::shared_ptr<AudioClip> build_clip(u32 rate, const std::vector<std::vector<f3
     } else if (vorbis_order) {
         // Vorbis I mapping: 3 = L C R, 4 = FL FR RL RR, 5 = FL C FR RL RR, 6 = + LFE, 7 / 8 = + side / rear
         switch (nc) {
-            case 3: w = {{1, 0}, {k, k}, {0, 1}}; break;
-            case 4: w = {{1, 0}, {0, 1}, {k, 0}, {0, k}}; break;
-            case 5: w = {{1, 0}, {k, k}, {0, 1}, {k, 0}, {0, k}}; break;
-            case 6: w = {{1, 0}, {k, k}, {0, 1}, {k, 0}, {0, k}, {0, 0}}; break;
-            case 7: w = {{1, 0}, {k, k}, {0, 1}, {k, 0}, {0, k}, {k * k, k * k}, {0, 0}}; break;
-            case 8: w = {{1, 0}, {k, k}, {0, 1}, {k, 0}, {0, k}, {k, 0}, {0, k}, {0, 0}}; break;
+            case 3: w = {{1.0f, 0.0f}, {k, k}, {0.0f, 1.0f}}; break;
+            case 4: w = {{1.0f, 0.0f}, {0.0f, 1.0f}, {k, 0.0f}, {0.0f, k}}; break;
+            case 5: w = {{1.0f, 0.0f}, {k, k}, {0.0f, 1.0f}, {k, 0.0f}, {0.0f, k}}; break;
+            case 6: w = {{1.0f, 0.0f}, {k, k}, {0.0f, 1.0f}, {k, 0.0f}, {0.0f, k}, {0.0f, 0.0f}}; break;
+            case 7: w = {{1.0f, 0.0f}, {k, k}, {0.0f, 1.0f}, {k, 0.0f}, {0.0f, k}, {k * k, k * k}, {0.0f, 0.0f}}; break;
+            case 8: w = {{1.0f, 0.0f}, {k, k}, {0.0f, 1.0f}, {k, 0.0f}, {0.0f, k}, {k, 0.0f}, {0.0f, k}, {0.0f, 0.0f}}; break;
             default: break;
         }
     } else {
         // WAV / WAVE_FORMAT_EXTENSIBLE default order: FL FR FC LFE BL BR SL SR
-        const std::pair<f32, f32> table[8] = {{1, 0}, {0, 1}, {k, k}, {0, 0}, {k, 0}, {0, k}, {k, 0}, {0, k}};
+        const std::pair<f32, f32> table[8] = {{1.0f, 0.0f}, {0.0f, 1.0f}, {k, k}, {0.0f, 0.0f}, {k, 0.0f}, {0.0f, k}, {k, 0.0f}, {0.0f, k}};
         for (usize c = 0; c < nc && c < 8u; ++c) w[c] = table[c];
     }
     f32 sum_l = 0.0f, sum_r = 0.0f;

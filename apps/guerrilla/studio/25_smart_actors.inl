@@ -3023,7 +3023,7 @@
                     if (tidx < 0 || tidx >= static_cast<int>(entities.size())) continue;
                     const auto& tgt = entities[static_cast<usize>(tidx)];
                     const bool hi = (static_cast<int>(si) == selected || tidx == selected);
-                    const Vec3 pA = snd.world_center() + Vec3{0.0f, 0.25f + slot * 0.14f, 0.0f};
+                    const Vec3 pA = snd.world_center() + Vec3{0.0f, 0.25f + static_cast<f32>(slot) * 0.14f, 0.0f};
                     const Vec3 pB = tgt.world_center() + Vec3{0.0f, 0.25f, 0.0f};
                     const f32 lift = std::clamp(math::length(pB - pA) * (slot == 0 ? 0.28f : 0.36f), 0.65f, 5.2f);
                     const Vec3 pMid = (pA + pB) * 0.5f + Vec3{0.0f, lift, 0.0f};
@@ -3042,7 +3042,7 @@
                             prev = pt; pok = true;
                         } else pok = false;
                     }
-                    const f32 pt_t = std::fmod(ui_time_sec_ * 0.65f + slot * 0.35f, 1.0f);
+                    const f32 pt_t = std::fmod(ui_time_sec_ * 0.65f + static_cast<f32>(slot) * 0.35f, 1.0f);
                     const f32 ipt = 1.0f - pt_t;
                     const Vec3 pulse_w = pA * (ipt * ipt) + pMid * (2.0f * ipt * pt_t) + pB * (pt_t * pt_t);
                     Vec2 pulse_2d{};

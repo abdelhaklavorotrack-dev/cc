@@ -1248,7 +1248,7 @@ RetopoResult run_retopo(const MeshData& source, const std::vector<u32>* tri_slot
         error_sum += d;
         max_error = std::max(max_error, d);
     }
-    f64 mean_error = error_sum / std::max<usize>(out.vertices.size(), 1);
+    f64 mean_error = error_sum / static_cast<f64>(std::max<usize>(out.vertices.size(), 1));
 
     // Reverse error (source -> retopo) catches detail that the new topology lost. Output
     // vertices sit exactly on the source when projection is on, so the forward pass alone

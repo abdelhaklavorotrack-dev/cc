@@ -1,7 +1,7 @@
     // ---- Extract 6 Vulkan clip-space frustum planes (x,y in [-w,w], z in [0,w]) from unjittered view_proj
     // and build the visible, LOD-selected, front-to-back sorted draw list shared by rt_prepass & main_forward!
-    auto row_of = [&](int r) -> math::Vec4 {
-        return {view_proj.m[0][r], view_proj.m[1][r], view_proj.m[2][r], view_proj.m[3][r]};
+    auto row_of = [&](int row) -> math::Vec4 {
+        return {view_proj.m[0][row], view_proj.m[1][row], view_proj.m[2][row], view_proj.m[3][row]};
     };
     const math::Vec4 r0 = row_of(0), r1 = row_of(1), r2 = row_of(2), r3 = row_of(3);
     auto make_plane = [](const math::Vec4& a, const math::Vec4& b, f32 s) -> math::Vec4 {
@@ -670,9 +670,9 @@
     auto uses_object_motion = [&](rhi::PipelineHandle pl) noexcept {
         if (pl == taa_pipeline_ || pl == motion_vec_pipeline_) return true;
         if (!use_rt) return false;
-        const RtState& r = *rt_;
-        return pl == r.shadow_trace || pl == r.gi_trace || pl == r.temporal_shadow || pl == r.temporal_gi ||
-               pl == r.pt_temporal || pl == r.pt_temporal_gi || pl == r.temporal_refl || pl == r.pt_restir;
+        const RtState& rts = *rt_;
+        return pl == rts.shadow_trace || pl == rts.gi_trace || pl == rts.temporal_shadow || pl == rts.temporal_gi ||
+               pl == rts.pt_temporal || pl == rts.pt_temporal_gi || pl == rts.temporal_refl || pl == rts.pt_restir;
     };
     // ---- Per-object motion vectors over the final depth buffer (writes object_motion_ every frame).
     bool object_motion_written = false;
@@ -771,11 +771,6 @@
     auto fullscreen_pass = [&](rhi::TextureHandle target, rhi::PipelineHandle pipeline,
                                std::initializer_list<rhi::ResourceBinding> textures) {
         fullscreen_pass_span(target, pipeline, {textures.begin(), textures.size()}, false);
-    };
-
-    auto fullscreen_pass_load = [&](rhi::TextureHandle target, rhi::PipelineHandle pipeline,
-                                    std::initializer_list<rhi::ResourceBinding> textures) {
-        fullscreen_pass_span(target, pipeline, {textures.begin(), textures.size()}, true);
     };
 
     struct GpuScope {

@@ -100,10 +100,13 @@ set(CROSS_PLATFORM_DETERMINISTIC OFF CACHE BOOL "" FORCE)
 set(DEBUG_RENDERER_IN_DEBUG_AND_RELEASE OFF CACHE BOOL "" FORCE)
 set(PROFILER_IN_DEBUG_AND_RELEASE OFF CACHE BOOL "" FORCE)
 set(OVERRIDE_CXX_FLAGS OFF CACHE BOOL "" FORCE)
+# NOVA code is built with RTTI; UBSan's vptr check needs Jolt's typeinfo symbols to match.
+set(CPP_RTTI_ENABLED ON CACHE BOOL "" FORCE)
 FetchContent_Declare(JoltPhysics
     URL https://github.com/jrouwe/JoltPhysics/archive/refs/tags/v5.2.0.tar.gz
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE
-    SOURCE_SUBDIR Build)
+    SOURCE_SUBDIR Build
+    SYSTEM)
 FetchContent_MakeAvailable(JoltPhysics)
 if(MSVC AND TARGET Jolt)
     target_compile_options(Jolt PRIVATE /w)

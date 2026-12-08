@@ -747,7 +747,6 @@
         const Vec4 col_ink = theme.on_accent;
         const Vec4 col_danger = theme.danger;
         const Vec4 col_disabled = theme.text_disabled;
-        const Vec4 col_row{1.0f, 1.0f, 1.0f, 0.025f}; // idle list row: barely-there zebra lift
 
         bool panel_input_blocked = false;
         // Shared Obsidian button: idle / hover / pressed / selected. Colour appears only when selected

@@ -319,7 +319,6 @@
         const Vec4 col_text   = theme.text;
         const Vec4 col_muted  = theme.muted_text;
         const Vec4 col_border = theme.border;
-        const Vec4 col_card   = theme.card;
         const Vec4 col_well   = renderer::ui_alpha(renderer::kNovaStudioTheme.well, 0.92f);
 
         const std::string title = "NOVA Actor Studio  —  " + actor_studio_.asset.name + (actor_studio_.dirty ? " *" : "");
@@ -606,7 +605,7 @@
             const ActorEvent sim_evs[4] = {ActorEvent::OnInteract, ActorEvent::OnDamaged, ActorEvent::OnDeath, ActorEvent::OnSpotted};
             const f32 sbw = (uictx.w - 18.0f * sc) / 4.0f;
             for (int k = 0; k < 4; ++k) {
-                if (uictx.button_at(uictx.x + k * (sbw + 6.0f * sc), sim_y + 16.0f * sc, sbw, 22.0f * sc,
+                if (uictx.button_at(uictx.x + static_cast<f32>(k) * (sbw + 6.0f * sc), sim_y + 16.0f * sc, sbw, 22.0f * sc,
                                     actor_event_name(sim_evs[k]), false, col_amber, theme.font_caption)) {
                     actor_studio_fire_sim_event(sim_evs[k], cam);
                 }

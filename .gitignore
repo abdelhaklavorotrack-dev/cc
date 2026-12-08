@@ -54,6 +54,9 @@ Thumbs.db
 *.nscene
 assets/Imported/_ashfall_parts/
 
+# Small fixtures the unit tests load (OBJ/FBX/PNG/OGG); they must be in Git for CI.
+!tests/assets/**
+
 # Distribution builds & proprietary SDKs (DLSS SDK license does not allow redistribution)
 dist/
 third_party/dlss/

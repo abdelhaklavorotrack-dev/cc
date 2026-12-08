@@ -604,7 +604,7 @@
         const u32 res_opts[4] = {512u, 1024u, 2048u, 4096u};
         const char* res_lbls[4] = {"512", "1K", "2K", "4K"};
         for (int ri = 0; ri < 4; ++ri) {
-            const f32 rx_btn = right_x + right_w - (4 - ri) * 32.0f * sc - 4.0f * sc;
+            const f32 rx_btn = right_x + right_w - static_cast<f32>(4 - ri) * 32.0f * sc - 4.0f * sc;
             if (uictx.button_at(rx_btn, ry + 4.0f * sc, 29.0f * sc, 17.0f * sc, res_lbls[ri],
                                 cfg.resolution == res_opts[ri], nova_orange, 8.8f)) {
                 cfg.resolution = res_opts[ri];
@@ -614,7 +614,7 @@
         const char* qual_lbls[3] = {"Fast", "High", "Ultra"};
         const f32 q_base_x = right_x + right_w - 4.0f * 32.0f * sc - 12.0f * sc;
         for (int qi = 0; qi < 3; ++qi) {
-            const f32 qx_btn = q_base_x - (3 - qi) * 36.0f * sc;
+            const f32 qx_btn = q_base_x - static_cast<f32>(3 - qi) * 36.0f * sc;
             if (uictx.button_at(qx_btn, ry + 4.0f * sc, 33.0f * sc, 17.0f * sc, qual_lbls[qi],
                                 cfg.quality == static_cast<u32>(qi), theme.accent, 8.8f)) {
                 cfg.quality = static_cast<u32>(qi);

@@ -411,7 +411,7 @@
                         for (u32 off = 0; off < mb.instance_count; off += 65535u) {
                             const u32 chunk = std::min(65535u, mb.instance_count - off);
                             const u32 binfo[4] = {mb.base_instance + off, chunk, mb.cluster_offset, mb.cluster_count};
-                            std::memcpy(&push.model, binfo, sizeof(binfo));
+                            std::memcpy(static_cast<void*>(&push.model), binfo, sizeof(binfo));
                             cmd->push_constants(&push, sizeof(push));
                             cmd->draw_mesh_tasks(groups_x, chunk, 1u);
                             ++stats_.draw_calls;
@@ -500,7 +500,7 @@
                         for (u32 off = 0; off < mb.instance_count; off += 65535u) {
                             const u32 chunk = std::min(65535u, mb.instance_count - off);
                             const u32 binfo[4] = {mb.base_instance + off, chunk, mb.cluster_offset, mb.cluster_count};
-                            std::memcpy(&push.model, binfo, sizeof(binfo));
+                            std::memcpy(static_cast<void*>(&push.model), binfo, sizeof(binfo));
                             cmd->push_constants(&push, sizeof(push));
                             cmd->draw_mesh_tasks(groups_x, chunk, 1u);
                             ++stats_.draw_calls;
@@ -613,7 +613,7 @@
                             for (u32 off = 0; off < mb.instance_count; off += 65535u) {
                                 const u32 chunk = std::min(65535u, mb.instance_count - off);
                                 const u32 binfo[4] = {mb.base_instance + off, chunk, mb.cluster_offset, mb.cluster_count};
-                                std::memcpy(&push.model, binfo, sizeof(binfo));
+                                std::memcpy(static_cast<void*>(&push.model), binfo, sizeof(binfo));
                                 cmd->push_constants(&push, sizeof(push));
                                 cmd->draw_mesh_tasks(groups_x, chunk, 1u);
                                 ++stats_.draw_calls;
@@ -668,7 +668,7 @@
                                 {{6, {}, prev_rad_tex}, prev_hist_res, depth_res, prev_depth_res, normal_res, tlas_res,
                                  inst_res, lights_res, clusters_res, ies_res,
                                  {24, {}, cloud_detail_lut_}, {25, {}, sky_trans_lut_}, {27, {}, sky_view_lut_},
-                                 {33, rt.world_cache, {}}});
+                                 {28, {}, sky_ibl_lut_}, {33, rt.world_cache, {}}});
             }
             {
                 GpuScope s(cmd, "rt_temporal");
@@ -706,7 +706,7 @@
                 GpuScope s(cmd, "rt_megalights");
                 // NOVA MegaLights RT: half-res Bayer-stratified CDF shadow rays -> temporal QMC -> 3-pass SVGF (1->2->4) -> 4-tap bilateral upsample!
                 fullscreen_pass(rt.lights_raw, rt.megalights,
-                                {depth_res, normal_res, tlas_res, lights_res, clusters_res, ies_res});
+                                {depth_res, normal_res, tlas_res, inst_res, lights_res, clusters_res, ies_res});
                 fullscreen_pass(rt.lights_hist[cur], rt.temporal_gi,
                                 {{12, {}, rt.lights_raw}, {13, {}, rt.lights_hist[prev]}, depth_res, prev_depth_res,
                                  normal_res, {6, {}, rt.shadow_hist[cur]}});

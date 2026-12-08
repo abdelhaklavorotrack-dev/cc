@@ -1008,10 +1008,10 @@ private:
                     const f32 mid_x = (lmin.x + lmax.x) * 0.5f;
                     const f32 mid_z = (lmin.z + lmax.z) * 0.5f;
                     const u32 cell_x = grid_n > 1
-                        ? static_cast<u32>(std::clamp(static_cast<int>((mid_x - nbmin.x) / nx_span * grid_n), 0, static_cast<int>(grid_n) - 1))
+                        ? static_cast<u32>(std::clamp(static_cast<int>((mid_x - nbmin.x) / nx_span * static_cast<f32>(grid_n)), 0, static_cast<int>(grid_n) - 1))
                         : 0u;
                     const u32 cell_z = grid_n > 1
-                        ? static_cast<u32>(std::clamp(static_cast<int>((mid_z - nbmin.z) / nz_span * grid_n), 0, static_cast<int>(grid_n) - 1))
+                        ? static_cast<u32>(std::clamp(static_cast<int>((mid_z - nbmin.z) / nz_span * static_cast<f32>(grid_n)), 0, static_cast<int>(grid_n) - 1))
                         : 0u;
                     const u64 key = batch_key(prim.material, cell_x, cell_z);
                     usize bi = 0;
@@ -1045,8 +1045,8 @@ private:
                         const Vec3& c = prim.mesh.vertices[i2].position;
                         const f32 tx = (a.x + b.x + c.x) * (1.0f / 3.0f);
                         const f32 tz = (a.z + b.z + c.z) * (1.0f / 3.0f);
-                        const u32 cx_i = static_cast<u32>(std::clamp(static_cast<int>((tx - nbmin.x) / nx_span * grid_n), 0, static_cast<int>(grid_n) - 1));
-                        const u32 cz_i = static_cast<u32>(std::clamp(static_cast<int>((tz - nbmin.z) / nz_span * grid_n), 0, static_cast<int>(grid_n) - 1));
+                        const u32 cx_i = static_cast<u32>(std::clamp(static_cast<int>((tx - nbmin.x) / nx_span * static_cast<f32>(grid_n)), 0, static_cast<int>(grid_n) - 1));
+                        const u32 cz_i = static_cast<u32>(std::clamp(static_cast<int>((tz - nbmin.z) / nz_span * static_cast<f32>(grid_n)), 0, static_cast<int>(grid_n) - 1));
                         auto& dst = cell_tris[cz_i * grid_n + cx_i];
                         dst.push_back(i0); dst.push_back(i1); dst.push_back(i2);
                     }

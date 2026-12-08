@@ -480,12 +480,12 @@
                             : (hov ? col_card_hi : col_card);
                         const Vec4 bd = active ? acc : (hov ? col_border_hi : col_border);
                         ui.rect_rounded(fx, fp_y, pw, fp_h, 11.0f * sc, bg, bd, 1.0f * sc);
-                        f32 tx = fx + 8.0f * sc;
+                        f32 tx_pos = fx + 8.0f * sc;
                         if (!is_all) {
                             ui.circle_filled(fx + 9.0f * sc, fp_y + fp_h * 0.5f, 3.0f * sc, acc, 10);
-                            tx = fx + 16.0f * sc;
+                            tx_pos = fx + 16.0f * sc;
                         }
-                        ui.text(tx, uictx.text_y(fp_y, fp_h, fs), txt, fs, active ? col_text : col_muted);
+                        ui.text(tx_pos, uictx.text_y(fp_y, fp_h, fs), txt, fs, active ? col_text : col_muted);
                         if (hov && lmb_press) {
                             if (is_all) {
                                 cb_type_filter_mask_ = 0u;
