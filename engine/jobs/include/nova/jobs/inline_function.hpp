@@ -6,6 +6,7 @@
 #include "nova/core/types.hpp"
 
 #include <cstddef>
+#include <memory>
 #include <new>
 #include <type_traits>
 #include <utility>
@@ -68,9 +69,9 @@ private:
         [](void* s, Args&&... a) -> R { return (*static_cast<D*>(s))(std::forward<Args>(a)...); },
         [](void* dst, void* src) noexcept {
             ::new (dst) D(std::move(*static_cast<D*>(src)));
-            static_cast<D*>(src)->~D();
+            std::destroy_at(static_cast<D*>(src));
         },
-        [](void* s) noexcept { static_cast<D*>(s)->~D(); },
+        [](void* s) noexcept { std::destroy_at(static_cast<D*>(s)); },
     };
 
     template <class D>
