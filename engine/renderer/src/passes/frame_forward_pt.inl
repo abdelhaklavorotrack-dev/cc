@@ -562,7 +562,7 @@
             fullscreen_pass(rt_->refl_raw, rt_->refl_trace,
                             {{2, {}, hdr_target_}, r_depth, r_norm, r_tlas, r_inst, lights_res, clusters_res, ies_res,
                              {24, {}, cloud_detail_lut_}, {25, {}, sky_trans_lut_}, {27, {}, sky_view_lut_},
-                             {31, {}, env_spec_lut_}, r_wrc});
+                             {28, {}, sky_ibl_lut_}, {31, {}, env_spec_lut_}, r_wrc});
             fullscreen_pass(rt_->refl_hist[rt_cur], rt_->temporal_refl,
                             {{6, {}, rt_->shadow_hist[rt_cur]}, {12, {}, rt_->refl_raw},
                              {13, {}, rt_->refl_hist[rt_prev]}, r_depth, r_pdepth, r_norm});
@@ -598,6 +598,7 @@
             {24, {}, cloud_detail_lut_},
             {25, {}, sky_trans_lut_},
             {27, {}, sky_view_lut_},
+            {28, {}, sky_ibl_lut_},
             {29, {}, cloud_hist_[cloud_out_idx]},
             {31, {}, env_spec_lut_},
             {33, rt_->world_cache, {}},
@@ -628,7 +629,7 @@
         // ---- 3. Composite: Denoised Multi-Bounce AO + Denoised Colored SSGI + Volumetric Sun Shafts + SSR Puddles
         std::vector<rhi::ResourceBinding> comp_res = {
             {1, {}, shadow_map_}, {2, {}, hdr_target_}, {3, {}, cur_depth}, {4, {}, gi_ao_blur_},
-            {24, {}, cloud_detail_lut_}, {25, {}, sky_trans_lut_}, {27, {}, sky_view_lut_},
+            {24, {}, cloud_detail_lut_}, {25, {}, sky_trans_lut_}, {27, {}, sky_view_lut_}, {28, {}, sky_ibl_lut_},
             {29, {}, cloud_hist_[cloud_out_idx]}};
         append_water_resources(comp_res);
         fullscreen_pass_span(lit_target_, composite_pipeline_, comp_res, false);

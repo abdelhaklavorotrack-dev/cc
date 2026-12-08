@@ -364,11 +364,17 @@ bool VulkanDevice::create_device() {
     as.accelerationStructure = VK_TRUE;
     bool int64_atomics_ok = false;
     bool bindless_ok = false;
+    // slangc emits Float16/Int16 capabilities for some intrinsics even when the source never names a 16-bit
+    // type; the device must enable the matching features or validation rejects the pipelines.
+    bool float16_ok = false;
+    bool int16_ok = false;
     if (selected_api_version_ >= VK_API_VERSION_1_2) {
         VkPhysicalDeviceVulkan12Features q12{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
         VkPhysicalDeviceFeatures2 qf2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &q12};
         vkGetPhysicalDeviceFeatures2(physical_, &qf2);
         int64_atomics_ok = (qf2.features.shaderInt64 == VK_TRUE) && (q12.shaderBufferInt64Atomics == VK_TRUE);
+        float16_ok = q12.shaderFloat16 == VK_TRUE;
+        int16_ok = qf2.features.shaderInt16 == VK_TRUE;
         bindless_ok = (q12.shaderSampledImageArrayNonUniformIndexing == VK_TRUE) &&
                       (q12.descriptorBindingSampledImageUpdateAfterBind == VK_TRUE) &&
                       (q12.descriptorBindingPartiallyBound == VK_TRUE) &&
@@ -382,6 +388,7 @@ bool VulkanDevice::create_device() {
     f12.descriptorBindingSampledImageUpdateAfterBind = bindless_ok ? VK_TRUE : VK_FALSE;
     f12.descriptorBindingPartiallyBound = bindless_ok ? VK_TRUE : VK_FALSE;
     f12.runtimeDescriptorArray = bindless_ok ? VK_TRUE : VK_FALSE;
+    f12.shaderFloat16 = float16_ok ? VK_TRUE : VK_FALSE;
     info_.bindless_textures = bindless_ok;
 
     VkPhysicalDeviceVulkan13Features f13{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES,
@@ -390,7 +397,7 @@ bool VulkanDevice::create_device() {
     f13.synchronization2 = use_sync2_ ? VK_TRUE : VK_FALSE;
     void* f11_next = (selected_api_version_ >= VK_API_VERSION_1_3)
                          ? static_cast<void*>(&f13)
-                         : ((selected_api_version_ >= VK_API_VERSION_1_2 && rt) ? static_cast<void*>(&f12) : nullptr);
+                         : ((selected_api_version_ >= VK_API_VERSION_1_2) ? static_cast<void*>(&f12) : nullptr);
     VkPhysicalDeviceVulkan11Features f11{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES, f11_next};
     f11.shaderDrawParameters = VK_TRUE;
     VkPhysicalDeviceShaderDrawParametersFeatures f_sdp{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_DRAW_PARAMETERS_FEATURES};
@@ -410,6 +417,7 @@ bool VulkanDevice::create_device() {
     f2.features.textureCompressionBC = texture_compression_bc_ ? VK_TRUE : VK_FALSE;
     f2.features.fragmentStoresAndAtomics = fragment_stores_and_atomics_ ? VK_TRUE : VK_FALSE;
     f2.features.shaderInt64 = int64_atomics_ok ? VK_TRUE : VK_FALSE;
+    f2.features.shaderInt16 = int16_ok ? VK_TRUE : VK_FALSE;
 
     std::vector<const char*> extensions;
     if (surface_) {
