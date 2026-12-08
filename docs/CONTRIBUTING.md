@@ -16,6 +16,9 @@ python3 tools/check_module_includes.py  # cross-module includes only reach linke
 tools/check_stdio_logging.sh    # engine/app code logs through nova::log, never printf/cout
 ```
 
+Module layering itself is checked when CMake configures (`cmake/NovaLayers.cmake`, ADR 0017). A new module
+needs a row there, and an upward or forbidden dependency fails configure with the offending edge.
+
 ## Logging
 
 Use `NOVA_INFO("Renderer", ...)` and the other `NOVA_*` macros from `nova/core/log.hpp`. Engine modules should
@@ -28,9 +31,6 @@ NOVA_LOG_FILE=logs/nova.log                    # also write a rotating log file
 ```
 
 The Guerrilla app always writes `nova_last_run.log`, flushed after every line, for crash diagnostics.
-
-Module layering itself is checked when CMake configures (`cmake/NovaLayers.cmake`, ADR 0017). A new module
-needs a row there, and an upward or forbidden dependency fails configure with the offending edge.
 
 ## Formatting and static analysis
 
