@@ -1,3 +1,6 @@
+> **Archived 2026-12-08.** Historical handoff notes from the source snapshot. Its phase list is superseded by
+> [`docs/ROADMAP.md`](../ROADMAP.md); do not update it.
+
 # NOVA-LuminaRT (NOVA PRISM) — Code Handoff & Architecture Plan
 
 ## 1. Snapshot Summary

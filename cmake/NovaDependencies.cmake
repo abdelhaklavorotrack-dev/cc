@@ -24,6 +24,7 @@ if(NOVA_WITH_SKINTOKENS)
         set(JSON_BuildTests OFF CACHE BOOL "" FORCE)
         FetchContent_Declare(nlohmann_json
             URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
+            URL_HASH SHA256=d6c65aca6b1ed68e7a182f4757257b107ae403032760ed6ef121c9d55e81757d
             DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
         FetchContent_MakeAvailable(nlohmann_json)
     endif()
@@ -33,7 +34,7 @@ if(NOVA_WITH_SKINTOKENS)
     set(SKINTOKENS_CPU_ALL_VARIANTS OFF CACHE BOOL "" FORCE)
     FetchContent_Declare(skin_tokens_cpp
         GIT_REPOSITORY https://github.com/localai-org/skin-tokens.cpp.git
-        GIT_TAG main
+        GIT_TAG 43aac7b0fe45f5cd802365e6964c13bfc5e5fb52 # main as of 2026-12-08
         GIT_SUBMODULES ggml
         GIT_SUBMODULES_RECURSE TRUE)
     FetchContent_GetProperties(skin_tokens_cpp)
@@ -104,6 +105,7 @@ set(OVERRIDE_CXX_FLAGS OFF CACHE BOOL "" FORCE)
 set(CPP_RTTI_ENABLED ON CACHE BOOL "" FORCE)
 FetchContent_Declare(JoltPhysics
     URL https://github.com/jrouwe/JoltPhysics/archive/refs/tags/v5.2.0.tar.gz
+    URL_HASH SHA256=f478afe3050c885e21403748e10ab18e3e8df8b0982c540e75f1e078ef8b2c88
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE
     SOURCE_SUBDIR Build
     SYSTEM)
@@ -203,23 +205,19 @@ if(NOVA_WITH_VULKAN)
         elseif(CMAKE_HOST_APPLE)
             if(CMAKE_HOST_SYSTEM_PROCESSOR MATCHES "arm64|aarch64")
                 set(_slang_url https://github.com/shader-slang/slang/releases/download/v2026.22.1/slang-2026.22.1-macos-aarch64.tar.gz)
+                set(_slang_hash 1d5370a07be409b94685ea4bd84b7bd191313a6b1fae8795f451009bc0dc3fd7)
             else()
                 set(_slang_url https://github.com/shader-slang/slang/releases/download/v2026.22.1/slang-2026.22.1-macos-x86_64.tar.gz)
+                set(_slang_hash 4288c32f577d2444b211f6d40f490bfe73276c48ffc5bb8ce90e4ff29b209d2b)
             endif()
-            set(_slang_hash "")
             set(_slang_exe slangc)
         else()
             set(_slang_url https://github.com/shader-slang/slang/releases/download/v2026.22.1/slang-2026.22.1-linux-x86_64.tar.gz)
             set(_slang_hash 37156099ebaabf62cd92522eba55eb93b8663e65ea3be618ce015d9a8edda6bc)
             set(_slang_exe slangc)
         endif()
-        if(_slang_hash)
-            FetchContent_Declare(slang_bin URL ${_slang_url} URL_HASH SHA256=${_slang_hash}
-                DOWNLOAD_EXTRACT_TIMESTAMP TRUE SOURCE_SUBDIR do-not-add)
-        else()
-            FetchContent_Declare(slang_bin URL ${_slang_url}
-                DOWNLOAD_EXTRACT_TIMESTAMP TRUE SOURCE_SUBDIR do-not-add)
-        endif()
+        FetchContent_Declare(slang_bin URL ${_slang_url} URL_HASH SHA256=${_slang_hash}
+            DOWNLOAD_EXTRACT_TIMESTAMP TRUE SOURCE_SUBDIR do-not-add)
         FetchContent_MakeAvailable(slang_bin)
         set(NOVA_SLANGC ${slang_bin_SOURCE_DIR}/bin/${_slang_exe} CACHE FILEPATH "" FORCE)
     endif()

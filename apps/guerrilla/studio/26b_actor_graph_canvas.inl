@@ -49,7 +49,7 @@
         actor_graph_ui_.zoom = keep_zoom;
     }
 
-    // Commands the Play runtime does not execute yet (see PROJECT_HANDOFF_AND_PLAN.md, Phase C.1).
+    // Commands the Play runtime does not execute yet (see docs/archive/PROJECT_HANDOFF_AND_PLAN.md, Phase C.1).
     [[nodiscard]] static bool actor_command_runs_in_play(gameplay::actor::ActorCommand c) noexcept {
         using gameplay::actor::ActorCommand;
         switch (c) {
