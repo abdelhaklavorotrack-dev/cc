@@ -5,7 +5,7 @@ small, independently testable modules with documented contracts, and every perfo
 benchmark.
 
 **Current phase: 2 — Rendering Core** (Vulkan RHI, lit 3D scene, CPU/GPU frame timing).
-Phase 1 (Foundation) is complete. See the roadmap below and the decisions in [`docs/adr/`](docs/adr).
+Current plan: [`docs/ROADMAP.md`](docs/ROADMAP.md). Architecture decisions are in [`docs/adr/`](docs/adr).
 
 ## Building
 
@@ -108,16 +108,7 @@ public headers) are in [ADR 0003](docs/adr/0003-module-architecture.md). The RHI
 
 ## Roadmap
 
-1. **Foundation** — build/CI, window & input, logging, memory, jobs. *(done)*
-2. **Rendering Core** — Vulkan RHI, simple 3D scene, CPU/GPU frame timing. *(in progress: pending validation
-   on reference Windows GPUs, shader hot reload)*
-3. **Scene & Editor** — ECS, scene save/load, Hierarchy, Inspector, gizmos.
-4. **Smart Rendering** — culling, LOD/HLOD, instancing, render graph, streaming (with documented gains).
-5. **Advanced Graphics** — shadows, GI, fog, SSR, optional ray tracing.
-6. **Physics & Animation** — Jolt rigid bodies, destructible structures, cloth and a virtual character API
-   are implemented. Remaining: switch the in-game FPS/TPS pawn over to that character, terrain streaming and
-   physics save/load.
-7. **Production** — audio-device integration, packaging, tools, sample game.
+The plan, with per-item status, is in [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 First vertical slice: create a project, import a glTF model, place it in a scene, apply PBR, add a light,
 camera and simple physics, save the scene and run it in a standalone Runtime.
@@ -127,4 +118,6 @@ camera and simple physics, save the scene and run it in a standalone Runtime.
 Each task states its scope, the files it owns, the API contract it touches and its success criteria. Work
 happens on a branch; a change merges only after it builds with warnings-as-errors, passes `ctest` (including
 GPU tests on lavapipe and sanitizer jobs in CI) and is reviewed. Changes to public headers or cross-module
-rules need an ADR ([ADR 0001](docs/adr/0001-record-architecture-decisions.md)). Code style: `.clang-format`.
+rules need an ADR ([ADR 0001](docs/adr/0001-record-architecture-decisions.md)). Code style: `.clang-format`,
+`.clang-tidy` and [`docs/COMMENT_STYLE.md`](docs/COMMENT_STYLE.md); local checks are described in
+[`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md).
